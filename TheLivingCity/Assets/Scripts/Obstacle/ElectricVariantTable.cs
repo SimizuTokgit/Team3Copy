@@ -13,7 +13,7 @@ public class ElectricVariantTable : ScriptableObject
     {
         public string Name;           //メモ用
         public GameObject Original;   //元の障害物（空なら使わない。元のモデルが届くまでの置き場）
-        public GameObject Electric;   //触手が巻き付いた版（触れたら一撃死）
+        public GameObject Electric;   //触手が巻き付いた版（触れたら大ダメージ）
     }
 
     public List<Entry> Entries = new List<Entry>();

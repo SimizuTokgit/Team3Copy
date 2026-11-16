@@ -3,7 +3,7 @@ using UnityEngine;
 
 //清水
 //道幅いっぱいに並べたガスバーナー（中ボス3の攻撃）
-//炎が出ている間に触れたら一撃死。止まっている間に抜ける
+//炎が出ている間に触れたら大ダメージ（PlayerCollider の BurnerDamage。清水 一撃死から変更）。止まっている間に抜ける
 //E_Burner は 1回の再生で「予兆(FirePrepare) → 点火 → 炎(Burner_Fire) → 消える」が全部入っているので、
 //再生のたびに炎が出ている時間だけ当たり判定を出す
 public class BurnerHazard : MonoBehaviour

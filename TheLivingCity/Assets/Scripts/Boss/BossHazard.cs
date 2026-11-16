@@ -45,6 +45,7 @@ public class BossHazard : MonoBehaviour
 
     /// <summary>
     /// 触れたら一撃死になるようにする（Deadレイヤー＋トリガー）
+    /// 清水 ガスバーナー・電撃も Dead レイヤーだが、PlayerCollider で大ダメージだけにしている
     /// </summary>
     public static void MakeDeadly(GameObject root)
     {

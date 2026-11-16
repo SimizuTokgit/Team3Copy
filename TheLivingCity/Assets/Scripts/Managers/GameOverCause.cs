@@ -1,8 +1,9 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 //清水
 //どうやってやられたか。ゲームオーバーの演出（シーン）を変えるのに使う
 //プレス機 → Press、ガスバーナー → Burner、電撃 → Shock、それ以外（HP切れ・落下・時間切れ・電車など）→ いつものシーン
+//清水 ガスバーナー・電撃は一撃死ではなくなったので、それで HP が 0 になったときだけ Burner / Shock になる
 public static class GameOverCause
 {
     public enum Cause
