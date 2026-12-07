@@ -18,7 +18,6 @@ public class Player : MonoBehaviour
 
     private int hp = 100;
     private readonly int MAX_HP = 100;
-    public int HP => hp; //清水 今の HP（0 以下ならやられた）
 
     private readonly int GuaranteedDamage = 10;     //絶対受ける最低ダメージ
 
@@ -77,27 +76,11 @@ public class Player : MonoBehaviour
     //清水 damageRate：HP の減りの倍率（木・看板など細い物は小さい）。減速はいつも同じ
     public void Damage(float damageRate = 1f)
     {
-        DamageCore(-1, damageRate);
-    }
-
-    /// <summary>
-    /// 清水 速さに関係なく、決まった量だけ HP を減らす（ガスバーナー・電撃）
-    /// 減速・無敵時間・ダメージの動きは Damage と同じ
-    /// </summary>
-    public void FixedDamage(int amount)
-    {
-        DamageCore(Mathf.Max(1, amount), 1f);
-    }
-
-    //fixedAmount が 0 以上ならその量、-1 なら速さから計算した量だけ HP を減らす
-    private void DamageCore(int fixedAmount, float damageRate)
-    {
         SetInvincibleTime(2.0f);
 
         Physics.SetVelocity(MoveController.Deceleration(Physics.GetVelocity(),PlayerStatus));
 
-        if (fixedAmount >= 0) ReduceHP(fixedAmount);
-        else CalculationHP(damageRate);
+        CalculationHP(damageRate);
 
         if (StateManager.CurrentState is GroundMoveState||
             StateManager.CurrentState is LandingState||
@@ -111,13 +94,7 @@ public class Player : MonoBehaviour
     {
         int decreaseHp = (int)Physics.GetVelocity().magnitude - Mathf.FloorToInt(PlayerStatus.PERSEVERANCE_POWER);
 
-        ReduceHP(Mathf.Max(1, Mathf.RoundToInt((GuaranteedDamage + decreaseHp) * damageRate)));
-    }
-
-    //清水 HP を減らして、0 になったらゲームオーバー
-    private void ReduceHP(int amount)
-    {
-        hp -= amount;
+        hp -= Mathf.Max(1, Mathf.RoundToInt((GuaranteedDamage + decreaseHp) * damageRate));
 
         PlayerUIManager.Damage(hp);
 
@@ -129,7 +106,7 @@ public class Player : MonoBehaviour
     {
         int before = hp;
         hp = Mathf.Min(hp + amount, MAX_HP);
-        PlayerUIManager.Damage(hp);
+        PlayerUIManager.HealHP(hp);
         return hp - before;
     }
 
@@ -143,6 +120,7 @@ public class Player : MonoBehaviour
     public void SetInvincibleTime(float invincibleTime)
     {
         _invincibleUntil = Mathf.Max(_invincibleUntil, Time.time + invincibleTime);
+        EffectManager.PlayInvincibleEffect(_invincibleUntil);
     }
 
     public void PausePlayer()

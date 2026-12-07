@@ -32,7 +32,7 @@ public class LandingState : ICharacterState
 
         if (!player.GroundChecker.IsGrounded() && !player.GroundChecker.IsDownhill())
         {
-            player.Physics.SetVelocity(player.MoveController.Jump(player.Physics.GetVelocity(), player.transform));
+            player.Physics.SetVelocity(player.MoveController.Jump(player.Physics.GetVelocity()));
             player.Transition(this, new AirMoveState());
         }
 

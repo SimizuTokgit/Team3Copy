@@ -2,7 +2,7 @@
 
 //清水
 //感電する触手が巻き付いたオブジェクト（中ボス2の攻撃）
-//触れたら大ダメージ（PlayerCollider の ShockDamage。清水 一撃死から変更）。青白く点滅させて危ないことを見せる
+//触れたら一撃死。青白く点滅させて危ないことを見せる
 public class ElectricHazard : MonoBehaviour
 {
     [SerializeField] private Color ElectricColor = new Color(0.4f, 0.8f, 1f);
@@ -17,7 +17,7 @@ public class ElectricHazard : MonoBehaviour
 
     private void Start()
     {
-        //清水 当たり判定が無いモデル（触手だけのモデルなど）でも当たるようにしてから Dead レイヤーにする（ダメージの量は PlayerCollider で決める）
+        //清水 当たり判定が無いモデル（触手だけのモデルなど）でも当たるようにしてから一撃死にする
         ModelSlot.EnsureCollider(gameObject, true);
         BossHazard.MakeDeadly(gameObject);
 

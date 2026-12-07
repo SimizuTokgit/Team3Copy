@@ -10,8 +10,6 @@ public abstract class Item : MonoBehaviour
 
     public abstract void UpGrade(PlayerStatus playerStatus);
 
-    //清水 取ったときに画面に出す文字と数字（取った後のステータスの値。数字は画像で出る）と色
-    public abstract string PopupLabel { get; }
-    public abstract float GetPopupValue(PlayerStatus playerStatus);
-    public virtual Color PopupColor => GameHUD.Gold;
+    //柴田　取った時の画面に出すImage
+    public GameObject PopupImage;
 }

@@ -43,7 +43,7 @@ public class GroundMoveState : ICharacterState
         {
             if (player.Physics.GetVelocity().magnitude >= jumpAbleSpeed)
             {
-                player.Physics.SetVelocity(player.MoveController.Jump(player.Physics.GetVelocity(), player.transform));
+                player.Physics.SetVelocity(player.MoveController.Jump(player.Physics.GetVelocity()));
                 player.Transition(this, new AirMoveState());
             }
 

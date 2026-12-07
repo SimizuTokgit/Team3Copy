@@ -5,7 +5,7 @@ public class AirDamageState : ICharacterState
     public void Enter(Player player)
     {
         player.Animation.SetTrigger("AirDamage");
-        player.PlayerCamera.FovReSet();
+        player.PlayerCamera.SetTargetFov(50);
 
     }
 
@@ -36,6 +36,7 @@ public class AirDamageState : ICharacterState
     public void Exit(Player player)
     {
         player.Animation.ResetTrigger("AirDamage");
+        player.PlayerCamera.FovReSet();
 
     }
 }

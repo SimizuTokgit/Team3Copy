@@ -6,6 +6,13 @@ public class PlayerEffectManager : MonoBehaviour
 
     [SerializeField] private ParticleSystem BoostEffect;
 
+    private InvincibleEffect invincibleEffect;
+
+    private void Start()
+    {
+        invincibleEffect = FindFirstObjectByType<InvincibleEffect>();
+    }
+
     public void JustLanding()
     {
         var LandingEffect = Instantiate(JustLandingEffect,this.transform);
@@ -15,5 +22,10 @@ public class PlayerEffectManager : MonoBehaviour
     public void PlayBoostEffect()
     {
         BoostEffect.Play();
+    }
+
+    public void PlayInvincibleEffect(float time)
+    {
+        invincibleEffect.SetInvincibleEffect(time);
     }
 }

@@ -39,7 +39,7 @@ public class BoostState : ICharacterState
         //ブースト中はジャンプできないようにしてみる
         //if (!player.GroundChecker.IsGrounded() && !player.GroundChecker.IsDownhill())
         //{
-        //    player.Physics.SetVelocity(player.MoveController.Jump(player.Physics.GetVelocity(), player.transform));
+        //    player.Physics.SetVelocity(player.MoveController.AttackJump(player.Physics.GetVelocity(), player.transform));
         //    player.Transition(this, new AirMoveState());
         //}
 

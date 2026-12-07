@@ -5,7 +5,7 @@ public class AirMoveState : ICharacterState
     public void Enter(Player player)
     { 
         player.Animation.SetTrigger("Fly");
-        SoundManager.Instance.PlaySE("Jump");
+        SoundManager.Instance.PlaySE("AttackJump");
 
     }
     public void Execute(Player player, InputInfo inputInfo)

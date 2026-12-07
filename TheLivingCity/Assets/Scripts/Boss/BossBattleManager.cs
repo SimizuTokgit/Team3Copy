@@ -11,8 +11,8 @@ public class BossBattleManager : MonoBehaviour
     public enum BossAttack
     {
         TentacleSwing,    //1 触手を振って攻撃（触手がコンテナを振り下ろすプレス機も出る）
-        ElectricTentacle, //2 道の障害物が、感電する触手が巻き付いた物に変わる（大ダメージ）
-        GasBurner,        //3 ガスバーナー（大ダメージ）
+        ElectricTentacle, //2 道の障害物が、感電する触手が巻き付いた物に変わる（一撃死）
+        GasBurner,        //3 ガスバーナー（一撃死）
         Train,            //4 走ってくる電車・空から飛んでくる大きい電車（一撃死）
         All               //5 今までの攻撃全部
     }
@@ -495,7 +495,7 @@ public class BossBattleManager : MonoBehaviour
 
     private static readonly Color ElectricOutline = new Color(0.3f, 0.9f, 1f);
 
-    // 2 感電触手：この地面のふつうの障害物を、触手が巻き付いた版（大ダメージ）に入れ替える
+    // 2 感電触手：この地面のふつうの障害物を、触手が巻き付いた版（一撃死）に入れ替える
     private void SwapElectric(GroundAutomatically chunk, float chance)
     {
         if (ElectricVariants && chance > 0f)

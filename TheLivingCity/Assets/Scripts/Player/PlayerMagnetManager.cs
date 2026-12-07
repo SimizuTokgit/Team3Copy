@@ -51,9 +51,8 @@ public class PlayerMagnetManager : MonoBehaviour
                 item.UpGrade(player.PlayerStatus);
                 Instantiate(item.ItemEffect,player.transform);
 
-                //清水 何を取ったか分かるように文字を出す
-                //清水 数字は出さず、取ったアイテムの種類＋UP だけ（MAX SPEED UP! など）
-                GameHUD.Get().Popup(item.PopupLabel, item.PopupColor);
+                //柴田　何を取ったか分かるようにSpriteを出す
+                GameHUD.Get().ItemPopup(item.PopupImage);
 
                 if (player.tutorialManager != null)
                 {

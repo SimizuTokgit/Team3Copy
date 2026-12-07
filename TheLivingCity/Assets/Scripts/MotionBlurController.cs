@@ -1,19 +1,24 @@
 ﻿using UnityEngine;
 
-//安井
-//モーションブラー処理
-//清水 URP では Post Processing Stack v2 が出ないので ScreenEffects で出す。速さに合わせて強くする
+// 安井
+// モーションブラー処理
 public class MotionBlurController : MonoBehaviour
 {
     private Rigidbody Rigidboby;
 
-    [SerializeField] private float thresholdSpeed = 160f; // km/h ここからブラーがかかり始める
-    [SerializeField] private float maxSpeed = 300f;       // km/h ここで最大
+    [Header("速度設定")]
+    [SerializeField] private float thresholdSpeed = 160f;
+    [SerializeField] private float maxSpeed = 300f;
+
+    [Header("ブラー設定")]
+    [SerializeField] private float blurMultiplier = 2.0f;
 
     void Start()
     {
         Player player = FindAnyObjectByType<Player>();
-        if (player) Rigidboby = player.GetComponent<Rigidbody>();
+
+        if (player)
+            Rigidboby = player.GetComponent<Rigidbody>();
     }
 
     void Update()
@@ -28,9 +33,19 @@ public class MotionBlurController : MonoBehaviour
     {
         if (!Rigidboby) return;
 
-        // m/s → km/h 変換
+        // m/s → km/h
         float speedKmh = Rigidboby.linearVelocity.magnitude * 3.6f;
 
-        ScreenEffects.Get().SetSpeedBlur(Mathf.InverseLerp(thresholdSpeed, maxSpeed, speedKmh));
+        // 速度からブラーの強さを計算
+        float blur = Mathf.InverseLerp(
+            thresholdSpeed,
+            maxSpeed,
+            speedKmh
+        );
+
+        // ブラーを強くする
+        blur *= blurMultiplier;
+
+        ScreenEffects.Get().SetSpeedBlur(blur);
     }
 }

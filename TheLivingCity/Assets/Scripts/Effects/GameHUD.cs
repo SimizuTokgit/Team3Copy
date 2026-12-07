@@ -273,7 +273,6 @@ public class GameHUD : MonoBehaviour
     }
 
     /// <summary>
-    /// 少し小さめの文字を下から浮かせて出す（アイテム取得など）
     /// numbers に数字（int）を入れると、文字の後ろに数字画像で並べる
     ///   例）Popup("MAX SPEED UP!", color, 45)
     /// </summary>
@@ -310,6 +309,54 @@ public class GameHUD : MonoBehaviour
         }
 
         Destroy(row.gameObject);
+    }
+
+    //柴田
+    /// <summary>
+    /// アイテム取得時のポップアップ
+    /// </summary>
+    [Header("出現範囲 (親からの相対座標)")]
+    [SerializeField] private Vector2 spawnAreaMin = new Vector2(-100f, -50f);
+    [SerializeField] private Vector2 spawnAreaMax = new Vector2(100f, 50f);
+
+    [Header("アニメーション")]
+    [SerializeField] private float riseDistance = 150f; // 上昇する距離
+    [SerializeField] private float duration = 1.0f;     // 所要時間(秒)
+
+    public void ItemPopup(GameObject itemImage)
+    {
+        GameObject popupImage = Instantiate(itemImage, this.transform);
+        RectTransform rect = popupImage.GetComponent<RectTransform>();
+
+        // 範囲内のランダムな位置に配置
+        Vector2 startPos = new Vector2(
+            Random.Range(spawnAreaMin.x, spawnAreaMax.x),
+            Random.Range(spawnAreaMin.y, spawnAreaMax.y));
+        rect.anchoredPosition = startPos;
+
+        StartCoroutine(RiseAndDestroy(popupImage, rect, startPos));
+    }
+
+    private IEnumerator RiseAndDestroy(GameObject obj, RectTransform rect, Vector2 startPos)
+    {
+        Vector2 endPos = startPos + Vector2.up * riseDistance;
+
+        // フェードアウト用(なければ追加)
+        Image popupImage = obj.GetComponent<Image>();
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            rect.anchoredPosition = Vector2.Lerp(startPos, endPos, t);
+            popupImage.color = new Color(1,1,1,1f-t); // だんだん透明に
+
+            yield return null;
+        }
+
+        Destroy(obj);
     }
 
     /// <summary>

@@ -152,7 +152,7 @@ public class ItemGenerate : MonoBehaviour
     public void SpawnArc(Vector3 rampTop, int count)
     {
         const float speed = 45f;
-        const float jumpSpeed = 2f + speed * 0.2f; //PlayerMoveController.Jump と同じ
+        const float jumpSpeed = 2f + speed * 0.2f; //PlayerMoveController.AttackJump と同じ
         const float gravity = 12f;
         const float interval = 0.28f;              //アイテムの間隔（秒）
 

@@ -16,7 +16,7 @@ public class PlayerMoveController
 
     private readonly float AngleLimit = 85.0f;
 
-    private readonly float NormalGravity = -12f;
+    private readonly float NormalGravity = -20f;
     private readonly float DiveGravity = -50f;
 
     private readonly float baseDecel = 0.70f; //70%失う
@@ -130,15 +130,22 @@ public class PlayerMoveController
     }
 
 
-    private readonly float jumpPower = 2f;
+    private readonly float jumpPower = 14f;
     private readonly float speedInfluence = 0.2f;
-    public Vector3 Jump(Vector3 currentVelocity,Transform transform)
+    public Vector3 AttackJump(Vector3 currentVelocity,Transform transform)
     {
         float forwardSpeed = Vector3.Dot(currentVelocity, transform.forward);
 
         float extraJump = Mathf.Max(0f, forwardSpeed) * speedInfluence;
 
         Vector3 jumpVelocity = Vector3.up * (jumpPower + extraJump);
+
+        return new Vector3(currentVelocity.x, 0f, currentVelocity.z) + jumpVelocity;
+    }
+
+    public Vector3 Jump(Vector3 currentVelocity)
+    {
+        Vector3 jumpVelocity = Vector3.up * jumpPower;
 
         return new Vector3(currentVelocity.x, 0f, currentVelocity.z) + jumpVelocity;
     }

@@ -148,14 +148,13 @@ public class ScreenEffects : MonoBehaviour
         _vignette.intensity.value = Mathf.Max(_vignettePulse, 0.18f); //少しだけ常に暗くして画面を締める
         _vignette.color.value = _vignettePulse > 0.01f ? DamageColor : Color.black;
 
-        float chromaticTarget = _isJustLand ? 1f : _speedBlur * 0.35f;
+        float chromaticTarget = _isJustLand ? 1f : _speedBlur * 0.7f;
         _chromatic.intensity.value = Mathf.Max(_chromaticPulse, Mathf.MoveTowards(_chromatic.intensity.value, chromaticTarget, dt * 4f));
 
         float lensTarget = _isJustLand ? -0.5f : 0f;
         _lens.intensity.value = Mathf.MoveTowards(_lens.intensity.value, lensTarget, dt * 4f);
 
-        _motionBlur.intensity.value = Mathf.MoveTowards(_motionBlur.intensity.value, _speedBlur * 0.6f, dt * 2f);
-
+        _motionBlur.intensity.value = Mathf.MoveTowards(_motionBlur.intensity.value,_speedBlur,dt * 4f);
         _color.postExposure.value = _exposurePulse;
     }
 
