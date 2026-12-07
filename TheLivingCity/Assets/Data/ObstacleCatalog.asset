@@ -21,6 +21,8 @@ MonoBehaviour:
     YawStep: 90
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 1
+    PatternOnly: 0
   - Name: VerticalSign
     Prefab: {fileID: 5232132230735783200, guid: 045647cef2f3fca4aa5a08bf14921fcb, type: 3}
     Weight: 8
@@ -29,6 +31,8 @@ MonoBehaviour:
     YawStep: 90
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 3
+    PatternOnly: 0
   - Name: PoleSign
     Prefab: {fileID: 11224431479098188, guid: e4860768532ed934495168f3445394bc, type: 3}
     Weight: 8
@@ -37,6 +41,8 @@ MonoBehaviour:
     YawStep: 90
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 3
+    PatternOnly: 0
   - Name: Parabolicantenna
     Prefab: {fileID: 4511490384920867975, guid: fe2ca6a9d5c1f8e4ca4705ca3998ccf3, type: 3}
     Weight: 5
@@ -45,6 +51,8 @@ MonoBehaviour:
     YawStep: 45
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 3
+    PatternOnly: 0
   - Name: ParkedTrain
     Prefab: {fileID: 4063595758742268178, guid: 910008dd0adf84d4ea631b5d769a760d, type: 3}
     Weight: 3
@@ -53,6 +61,8 @@ MonoBehaviour:
     YawStep: 180
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 4
+    PatternOnly: 0
   - Name: Tree3m
     Prefab: {fileID: 8892343456633581616, guid: 805dc2663c20f734e93e8c8086000316, type: 3}
     Weight: 12
@@ -61,6 +71,8 @@ MonoBehaviour:
     YawStep: 360
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 2
+    PatternOnly: 0
   - Name: Telephonepole
     Prefab: {fileID: 8750926727478872677, guid: fd46e7064a5aa114e8573ce289dd607e, type: 3}
     Weight: 8
@@ -69,6 +81,8 @@ MonoBehaviour:
     YawStep: 90
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 2
+    PatternOnly: 0
   - Name: Roadsign
     Prefab: {fileID: 7229113114681394518, guid: 5a3de22dc5b4b274280cd3b81d36fc76, type: 3}
     Weight: 6
@@ -77,6 +91,8 @@ MonoBehaviour:
     YawStep: 90
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 2
+    PatternOnly: 0
   - Name: Singon
     Prefab: {fileID: 8704232302061981018, guid: 5fba0fee66bdaf14c9c811f33bf74f3a, type: 3}
     Weight: 5
@@ -85,6 +101,8 @@ MonoBehaviour:
     YawStep: 90
     HeightOffset: 0
     ElectricBattleOnly: 0
+    Role: 2
+    PatternOnly: 0
   - Name: Thunder_Highway
     Prefab: {fileID: 7682828082362047979, guid: 3132db5b5770da53548c0b9e5acb6473, type: 3}
     Weight: 2
@@ -93,6 +111,8 @@ MonoBehaviour:
     YawStep: 180
     HeightOffset: 0
     ElectricBattleOnly: 1
+    Role: 0
+    PatternOnly: 0
   - Name: Thunder_Train
     Prefab: {fileID: 5716781507468053607, guid: fbeb637e7f101c705f99f0dd37ff0cf3, type: 3}
     Weight: 2
@@ -101,6 +121,8 @@ MonoBehaviour:
     YawStep: 180
     HeightOffset: 0
     ElectricBattleOnly: 1
+    Role: 0
+    PatternOnly: 0
   - Name: Thunder_TransmissiontowerArch
     Prefab: {fileID: 2007946044593001316, guid: 8657a2e2c133dbed37bb83834ed28747, type: 3}
     Weight: 2
@@ -109,6 +131,8 @@ MonoBehaviour:
     YawStep: 90
     HeightOffset: 0
     ElectricBattleOnly: 1
+    Role: 0
+    PatternOnly: 0
   - Name: Thunder_Bigsignboard
     Prefab: {fileID: 4083696341838707610, guid: 4ea0c373524319646c4210bd25f9136a, type: 3}
     Weight: 2
@@ -117,6 +141,108 @@ MonoBehaviour:
     YawStep: 90
     HeightOffset: 0
     ElectricBattleOnly: 1
+    Role: 0
+    PatternOnly: 0
+  - Name: DounutShop
+    Prefab: {fileID: 2326906816801616291, guid: 715e547e07381894cbf095d88501f574, type: 3}
+    Weight: 5
+    DamageRate: -1
+    ScaleRange: {x: 1, y: 1}
+    YawStep: 90
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 1
+    PatternOnly: 0
+  - Name: House01
+    Prefab: {fileID: 919132149155446097, guid: 637f24c9e805e3b4baf44ddfdd50f144, type: 3}
+    Weight: 8
+    DamageRate: -1
+    ScaleRange: {x: 0.95, y: 1.05}
+    YawStep: 90
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 1
+    PatternOnly: 0
+  - Name: Station
+    Prefab: {fileID: 919132149155446097, guid: 3e14224ccd6f48844bb56fb04dcdee94, type: 3}
+    Weight: 3
+    DamageRate: -1
+    ScaleRange: {x: 1, y: 1}
+    YawStep: 180
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 1
+    PatternOnly: 0
+  - Name: Bigsignboard
+    Prefab: {fileID: 919132149155446097, guid: e4866feea32f883458db4f8033e91a40, type: 3}
+    Weight: 4
+    DamageRate: -1
+    ScaleRange: {x: 1, y: 1}
+    YawStep: 90
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 1
+    PatternOnly: 0
+  - Name: Car
+    Prefab: {fileID: 919132149155446097, guid: d7190c94da934dd48a3678a6c535578b, type: 3}
+    Weight: 6
+    DamageRate: -1
+    ScaleRange: {x: 1, y: 1}
+    YawStep: 90
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 4
+    PatternOnly: 0
+  - Name: Truck
+    Prefab: {fileID: 919132149155446097, guid: 45e99d6ca3a0b6f468f4cf54c16222c8, type: 3}
+    Weight: 3
+    DamageRate: -1
+    ScaleRange: {x: 1, y: 1}
+    YawStep: 180
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 4
+    PatternOnly: 0
+  - Name: Windmill
+    Prefab: {fileID: 7463116473633307018, guid: 885d1fcfe9864074e92066c8dd7b56b5, type: 3}
+    Weight: 2
+    DamageRate: -1
+    ScaleRange: {x: 0.3, y: 0.35}
+    YawStep: 90
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 7
+    PatternOnly: 0
+  - Name: Transmissontower
+    Prefab: {fileID: 919132149155446097, guid: 81cf9cfee90359b4084ce8e74b67a6b7, type: 3}
+    Weight: 1
+    DamageRate: -1
+    ScaleRange: {x: 1, y: 1}
+    YawStep: 90
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 7
+    PatternOnly: 0
+  - Name: TransmissiontowrArch
+    Prefab: {fileID: 7573049654680135634, guid: 75d137392b57c9b41b6c988cc41a5106, type: 3}
+    Weight: 5
+    DamageRate: -1
+    ScaleRange: {x: 1.25, y: 1.35}
+    YawStep: 90
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 5
+    PatternOnly: 1
+  - Name: Line
+    Prefab: {fileID: 7231799582427627557, guid: f9e3e79f91b326e48abe76793d214c86, type: 3}
+    Weight: 5
+    DamageRate: -1
+    ScaleRange: {x: 1, y: 1}
+    YawStep: 0
+    HeightOffset: 0
+    ElectricBattleOnly: 0
+    Role: 6
+    PatternOnly: 1
   CountEasy: 13
   CountNormal: 19
   CountHard: 24

@@ -11,6 +11,19 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "TheLivingCity/Obstacle Catalog", fileName = "ObstacleCatalog")]
 public class ObstacleCatalog : ScriptableObject
 {
+    //清水 町の並べ方（StreetPatterns）で、どこに使うか
+    public enum ObstacleRole
+    {
+        Auto,      //名前で決める（Building・House・Shop・Station → 建物、Train・Car・Truck → 乗り物、Arch → アーチ、それ以外 → 細い物）
+        Building,  //建物：路地の壁にする
+        Small,     //細い物（木・電柱・標識）：車線の区切りにする
+        Prop,      //中くらいの物（看板など）：車線の中に置いてじゃまにする
+        Vehicle,   //乗り物：車線の中に置いてじゃまにする
+        Arch,      //くぐれる鉄塔：くぐる門にする
+        Decor,     //飾り（線路など）：当たり判定を付けずに地面に置く
+        Landmark,  //大きな目印（風車など）：ばらまきと、道のはしだけに置く
+    }
+
     [System.Serializable]
     public class Entry
     {
@@ -25,6 +38,10 @@ public class ObstacleCatalog : ScriptableObject
         public float HeightOffset = 0f;                     //地面からの高さのずれ（埋めたいときはマイナス）
         [Tooltip("感電触手のボス戦（中ボス2）のときだけ出す（触手が巻き付いた物など）")]
         public bool ElectricBattleOnly = false;
+        [Tooltip("町の並べ方で、どこに使うか")]
+        public ObstacleRole Role = ObstacleRole.Auto;
+        [Tooltip("町の並べ方の中だけで使う（ばらまきでは出さない）。くぐる鉄塔や線路など")]
+        public bool PatternOnly = false;
     }
 
     public List<Entry> Entries = new List<Entry>();
@@ -49,30 +66,71 @@ public class ObstacleCatalog : ScriptableObject
     }
 
     /// <summary>
-    /// 出やすさに合わせて1つ選ぶ
+    /// 出やすさに合わせて1つ選ぶ（ばらまき用。町の並べ方の中だけで使う物は選ばない）
     /// </summary>
     public Entry Pick(bool electricBattle = false)
+    {
+        return PickWhere(e => CanUse(e, electricBattle) && !e.PatternOnly);
+    }
+
+    /// <summary>
+    /// 清水 使い道（役割）を決めて、出やすさに合わせて1つ選ぶ（町の並べ方用）
+    /// </summary>
+    public Entry Pick(ObstacleRole role, bool electricBattle = false)
+    {
+        return PickWhere(e => CanUse(e, electricBattle) && GetRole(e) == role);
+    }
+
+    /// <summary>
+    /// 清水 名前の一部が一致する物を選ぶ（線路の上に電車を置くときなど）
+    /// </summary>
+    public Entry Find(ObstacleRole role, string namePart)
+    {
+        return PickWhere(e => CanUse(e, false) && GetRole(e) == role
+            && e.Name != null && e.Name.IndexOf(namePart, System.StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    private Entry PickWhere(System.Predicate<Entry> match)
     {
         int total = 0;
         foreach (Entry e in Entries)
         {
-            if (CanUse(e, electricBattle)) total += e.Weight;
+            if (match(e)) total += e.Weight;
         }
         if (total <= 0) return null;
 
         int r = Random.Range(0, total);
         foreach (Entry e in Entries)
         {
-            if (!CanUse(e, electricBattle)) continue;
+            if (!match(e)) continue;
             if (r < e.Weight) return e;
             r -= e.Weight;
         }
         return null;
     }
 
+    /// <summary>
+    /// 清水 役割。Auto なら名前で決める（新しく足した物も、名前が分かりやすければそのまま使える）
+    /// </summary>
+    public static ObstacleRole GetRole(Entry e)
+    {
+        if (e.Role != ObstacleRole.Auto) return e.Role;
+
+        string name = (e.Name ?? "") + " " + (e.Prefab ? e.Prefab.name : "");
+        if (Has(name, "arch")) return ObstacleRole.Arch;
+        if (Has(name, "building") || Has(name, "house") || Has(name, "shop") || Has(name, "station")) return ObstacleRole.Building;
+        if (Has(name, "train") || Has(name, "car") || Has(name, "truck")) return ObstacleRole.Vehicle;
+        return ObstacleRole.Small;
+    }
+
+    private static bool Has(string s, string part)
+    {
+        return s.IndexOf(part, System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     //清水 感電触手のボス戦でだけ出す物は、それ以外では選ばない
     private static bool CanUse(Entry e, bool electricBattle)
     {
-        return e != null && e.Prefab && (electricBattle || !e.ElectricBattleOnly);
+        return e != null && e.Prefab && e.Weight > 0 && (electricBattle || !e.ElectricBattleOnly);
     }
 }

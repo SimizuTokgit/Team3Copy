@@ -71,6 +71,11 @@ public class GroundAutomatically : MonoBehaviour
     public ChunkLayout Layout => _layout;
     private ChunkLayout _layout;
 
+    //清水 町の並べ方（StreetPatterns）が、先に必ず通れる道を決めるときに使う
+    public float CorridorWidthSetting => CorridorWidth;
+    public float CorridorDriftSetting => CorridorDrift;
+    public float CorridorMarginSetting => CorridorMargin;
+
     //清水 たまに置くジャンプ台（Highway を傾ける）
     [Header("ジャンプ台")]
     [SerializeField] private GameObject RampPrefab;
@@ -353,7 +358,12 @@ public class GroundAutomatically : MonoBehaviour
         //清水 細い障害物を飾りにして、必ず通れる道を空けてから、取れる場所にアイテムを置く
         _layout = new ChunkLayout(this);
         _layout.Collect(SmallDamageRate);
-        _layout.ClearCorridor(_ground.GetCorridorStart(chunkZ, ChunkWidth * 0.5f), CorridorWidth, CorridorDrift, CorridorMargin);
+        float corridorStart = _ground.GetCorridorStart(chunkZ, ChunkWidth * 0.5f);
+        //清水 町の並べ方で並べたときは、並べる前に決めた道をそのまま使う（その道をあけて並べてある）
+        if (_generateObstacle.PlannedCorridorEnd.HasValue)
+            _layout.ClearCorridorTo(corridorStart, _generateObstacle.PlannedCorridorEnd.Value, CorridorWidth);
+        else
+            _layout.ClearCorridor(corridorStart, CorridorWidth, CorridorDrift, CorridorMargin);
         _ground.SetCorridorEnd(chunkZ, _layout.CorridorEndX);
         //清水 道の外も含めて、横一面ふさがっている列がないようにする（やさしい道・ボス戦は広め、難しい道は少し狭め）
         float gap = MinGap;
@@ -508,6 +518,9 @@ public class GroundAutomatically : MonoBehaviour
     /// </summary>
     public void SnapToGround(Transform obj)
     {
+        //清水 つなぎ直した高速道路（とその上の物）は、どの地面でも同じ高さにそろえてあるので動かさない
+        if (obj.GetComponent<HighwayPiece>()) return;
+
         //子がない物と、カタログで置いた障害物1つ（ObstacleInfo 付き）はそのまま
         if (obj.childCount == 0 || obj.GetComponent<ObstacleInfo>())
         {
@@ -517,6 +530,7 @@ public class GroundAutomatically : MonoBehaviour
 
         foreach (Transform child in obj)
         {
+            if (child.GetComponent<HighwayPiece>()) continue;
             SnapOne(child);
         }
     }
@@ -531,6 +545,8 @@ public class GroundAutomatically : MonoBehaviour
     private void TryPlaceRamp()
     {
         if (!RampPrefab || Random.value >= RampChance) return;
+        //清水 高速道路がある地面には置かない（まわりをどけるときに高速道路をどけられないので）
+        if (_generateObstacle && _generateObstacle.HasHighway) return;
 
         const float rampWidth = 18f;
         const float rampLength = 50f;

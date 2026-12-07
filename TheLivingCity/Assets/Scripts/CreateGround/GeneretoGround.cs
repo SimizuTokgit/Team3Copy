@@ -86,6 +86,36 @@ public class GeneretoGround : MonoBehaviour
         corridorEnds.Remove(chunkZ - Maxz - 2); //古いものは捨てる
     }
 
+    //清水 地面ごとの高速道路のxと、始まりから何枚目か。高速道路が無い地面は入れない
+    //次の地面はこれを見て、同じxで高速道路を続けるか、地面にもぐる坂を置くかを決める
+    private readonly Dictionary<int, float> highwayLanes = new Dictionary<int, float>();
+    private readonly Dictionary<int, int> highwayRuns = new Dictionary<int, int>();
+
+    public bool TryGetHighwayLane(int chunkZ, out float x, out int run)
+    {
+        run = 0;
+        if (!highwayLanes.TryGetValue(chunkZ, out x)) return false;
+        highwayRuns.TryGetValue(chunkZ, out run);
+        return true;
+    }
+
+    public void SetHighwayLane(int chunkZ, float? x, int run)
+    {
+        if (x.HasValue)
+        {
+            highwayLanes[chunkZ] = x.Value;
+            highwayRuns[chunkZ] = run;
+        }
+        else
+        {
+            highwayLanes.Remove(chunkZ);
+            highwayRuns.Remove(chunkZ);
+        }
+        //古いものは捨てる
+        highwayLanes.Remove(chunkZ - Maxz - 2);
+        highwayRuns.Remove(chunkZ - Maxz - 2);
+    }
+
     void Start()
     {
         BossBattle = FindAnyObjectByType<BossBattleManager>();

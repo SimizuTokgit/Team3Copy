@@ -16,6 +16,7 @@ public class ChunkLayout
         public Collider Collider;
         public Vector3 Min;
         public Vector3 Max;
+        public bool Protected;   //高速道路（どけない。必ず通れる道は柱のあいだを通す）
     }
 
     private readonly GroundAutomatically _chunk;
@@ -61,7 +62,7 @@ public class ChunkLayout
             Transform unit = FindUnit(col.transform);
             if (!unit) continue;
 
-            Block block = new Block { Unit = unit, Collider = col };
+            Block block = new Block { Unit = unit, Collider = col, Protected = col.GetComponentInParent<HighwayPiece>() != null };
             if (!GetLocalBounds(col, out block.Min, out block.Max)) continue;
 
             if (!units.TryGetValue(unit, out List<Block> list))
@@ -123,7 +124,10 @@ public class ChunkLayout
             float cost = 0f;
             foreach (Block b in _blocks)
             {
-                if (Blocks(b, startX, end)) cost += 1f + (b.Max.x - b.Min.x) * (b.Max.z - b.Min.z) * 0.01f;
+                if (!Blocks(b, startX, end)) continue;
+                //清水 高速道路の柱はどけられないので、ほかに道があればそちらにする
+                if (b.Protected) cost += 1000f;
+                else cost += 1f + (b.Max.x - b.Min.x) * (b.Max.z - b.Min.z) * 0.01f;
             }
             //同じくらいなら少しだけ道を曲げる（毎回まっすぐだと単調）
             cost += Random.value * 0.5f;
@@ -134,7 +138,18 @@ public class ChunkLayout
                 bestEnd = end;
             }
         }
-        CorridorEndX = bestEnd;
+        ClearCorridorTo(startX, bestEnd, width);
+    }
+
+    /// <summary>
+    /// 清水 道の終わりが決まっているとき（町の並べ方で、先に道を決めて並べたとき）
+    /// 並べるときに道をあけてあるので、ここでどける物はふつう無い（念のため）
+    /// </summary>
+    public void ClearCorridorTo(float startX, float endX, float width)
+    {
+        CorridorStartX = startX;
+        CorridorEndX = endX;
+        CorridorWidth = width;
 
         //ふさいでいるまとまりを消す（必ず通れる道は細い物も置かない）
         RemoveUnits(b => Blocks(b, CorridorStartX, CorridorEndX));
@@ -172,7 +187,15 @@ public class ChunkLayout
         HashSet<Transform> remove = new HashSet<Transform>();
         foreach (Block b in _blocks)
         {
-            if (match(b)) remove.Add(b.Unit);
+            if (!match(b)) continue;
+
+            //清水 高速道路は消さない。どうしても道がふさがるときだけ、ふさいでいる当たり判定を切る
+            if (b.Protected)
+            {
+                if (b.Collider) b.Collider.enabled = false;
+                continue;
+            }
+            remove.Add(b.Unit);
         }
 
         //消したものの上に乗っていた物も一緒に消す（宙に浮かないように）
@@ -303,7 +326,7 @@ public class ChunkLayout
                 float bestGap = -1f;
                 foreach (Block b in row)
                 {
-                    if (removed.Contains(b.Unit)) continue;
+                    if (removed.Contains(b.Unit) || b.Protected) continue; //清水 高速道路はどけない
                     removed.Add(b.Unit);
                     float gap = WidestGap(row, removed, margin, width - margin);
                     removed.Remove(b.Unit);
@@ -361,6 +384,8 @@ public class ChunkLayout
         foreach (Transform other in parent)
         {
             if (other == unit || remove.Contains(other)) continue;
+            //清水 高速道路の上に乗っている物は、下の建物を消しても高速道路に乗ったまま
+            if (other.GetComponent<HighwayPiece>()) continue;
 
             //半分より上にある物だけ「上に乗っている」とみなす（高架の下の木などは残す）
             Vector3 local = _chunk.transform.InverseTransformPoint(other.position);
