@@ -14,6 +14,7 @@ public class MapDecoration : MonoBehaviour
     [SerializeField] private float MaxTilt = 18f;           //崩れて傾いている感じ
     [SerializeField] private float MaxSink = 3f;            //地面に沈めて崩れた感じ
     [SerializeField] private float SideGroundY = -0.3f;     //外側の地面の高さ
+    [SerializeField, Min(1)] private int SideGroundCount = 1; //清水 片側に並べる地面の枚数（道から外へ SideWidth ずつ並べる）
 
     //"Keep_" で始まる子は GroundAutomatically が作り直さずに使い回す
     private const string SideGroundLeft = "Keep_SideGroundL";
@@ -35,8 +36,13 @@ public class MapDecoration : MonoBehaviour
         float width = chunk.ChunkWidth;
         float length = chunk.ChunkLength;
 
-        CreateSideGround(chunk, SideGroundLeft, -SideWidth * 0.5f, length);
-        CreateSideGround(chunk, SideGroundRight, width + SideWidth * 0.5f, length);
+        //清水 片側に SideGroundCount 枚、道から外へ向かって並べる（模様が引き伸ばされないように1枚ずつ分ける）
+        for (int i = 0; i < SideGroundCount; i++)
+        {
+            float offset = SideWidth * (i + 0.5f); //i 枚目の真ん中までの距離
+            CreateSideGround(chunk, SideGroundLeft + i, -offset, length);
+            CreateSideGround(chunk, SideGroundRight + i, width + offset, length);
+        }
 
         if (DecorPrefabs == null || DecorPrefabs.Length == 0) return;
 
