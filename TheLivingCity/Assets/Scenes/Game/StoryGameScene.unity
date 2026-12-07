@@ -6428,6 +6428,7 @@ MonoBehaviour:
   MaxTilt: 18
   MaxSink: 3
   SideGroundY: -0.3
+  SideGroundCount: 1
 --- !u!1 &1926718102
 GameObject:
   m_ObjectHideFlags: 0

@@ -14,7 +14,7 @@ public class MapDecoration : MonoBehaviour
     [SerializeField] private float MaxTilt = 18f;           //崩れて傾いている感じ
     [SerializeField] private float MaxSink = 3f;            //地面に沈めて崩れた感じ
     [SerializeField] private float SideGroundY = -0.3f;     //外側の地面の高さ
-    [SerializeField, Min(1)] private int SideGroundCount = 1; //清水 片側に並べる地面の枚数（道から外へ SideWidth ずつ並べる）
+    [SerializeField, Min(1)] private int SideGroundCount = 3; //清水 片側に並べる地面の枚数（道から外へ SideWidth ずつ並べる）
 
     //"Keep_" で始まる子は GroundAutomatically が作り直さずに使い回す
     private const string SideGroundLeft = "Keep_SideGroundL";
