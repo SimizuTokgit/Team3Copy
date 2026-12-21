@@ -27,7 +27,7 @@ public class ScreenEffects : MonoBehaviour
 
     [Header("フォグ（遠くの地面が急に出てくるのを隠す）")]
     [SerializeField] private bool UseFog = true;
-    [SerializeField] private Color FogColor = new Color(0.55f, 0.47f, 0.42f);
+    [SerializeField] private Color FogColor = new Color(0.27f, 0.31f, 0.25f);
     [SerializeField] private float FogStart = 120f;
     [SerializeField] private float FogEnd = 650f;
 
@@ -69,7 +69,7 @@ public class ScreenEffects : MonoBehaviour
         if (UseFog)
         {
             RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = FogColor;
             RenderSettings.fogStartDistance = FogStart;
             RenderSettings.fogEndDistance = FogEnd;

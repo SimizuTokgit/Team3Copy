@@ -4,19 +4,19 @@ public class InvincibleEffect : MonoBehaviour
 {
     private float invincibleTime;
 
-    private ParticleSystem particleSystem;
+    private ParticleSystem invincibleEffect;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        particleSystem = GetComponent<ParticleSystem>();
-        particleSystem.Stop();
+        invincibleEffect = GetComponent<ParticleSystem>();
+        invincibleEffect.Stop();
         invincibleTime = 0;
     }
 
     public void SetInvincibleEffect(float time)
     {
-        particleSystem.Play();
+        invincibleEffect.Play();
         invincibleTime = time;
     }
 
@@ -24,7 +24,7 @@ public class InvincibleEffect : MonoBehaviour
     {
         if( invincibleTime <= 0 )
         {
-            particleSystem.Stop(true);
+            invincibleEffect.Stop(true);
             invincibleTime = 0;
         }
         else

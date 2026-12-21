@@ -7,30 +7,24 @@ using UnityEngine.Rendering;
 //当たり判定は消すので、ぶつかることはない（道の端には見えない壁がある）
 public class MapDecoration : MonoBehaviour
 {
-    [SerializeField] private GameObject[] DecorPrefabs;    //建物・看板・木など
-    [SerializeField] private float SideWidth = 90f;         //道の外にどれだけ広げるか
-    [SerializeField] private float RoadMargin = 6f;         //道のすぐ横は少し空ける
-    [SerializeField] private int DecorPerSide = 6;          //地面1枚・片側あたりの数
+    [SerializeField] private float SideWidth = 90f;           //背景の地面1枚の幅
+    [SerializeField, Min(1)] private int SideGroundCount = 3; //片側に並べる地面の枚数
+    [SerializeField] private float SideGroundY = -0.3f;       //背景の地面の高さ
+
+    [Header("ばらまく飾り")]
+    [SerializeField] private GameObject[] DecorPrefabs;       //建物・看板・木など
+    [SerializeField] private int DecorPerSide = 6;            //地面1枚・片側あたりの数
+    [SerializeField] private int DecorGroundCount = 1;        //道から何枚目の地面まで置くか
+    [SerializeField] private float RoadMargin = 6f;           //道のすぐ横は少し空ける
     [SerializeField] private Vector2 ScaleRange = new Vector2(1.2f, 2.8f);
-    [SerializeField] private float MaxTilt = 18f;           //崩れて傾いている感じ
-    [SerializeField] private float MaxSink = 3f;            //地面に沈めて崩れた感じ
-    [SerializeField] private float SideGroundY = -0.3f;     //外側の地面の高さ
-    [SerializeField, Min(1)] private int SideGroundCount = 3; //清水 片側に並べる地面の枚数（道から外へ SideWidth ずつ並べる）
+    [SerializeField] private float MaxTilt = 18f;             //崩れて傾いている感じ
+    [SerializeField] private float MaxSink = 3f;              //地面に沈めて崩れた感じ
 
-    //清水 外側の地面ほど透明にして、空になじませる（道のすぐ横の1枚目はそのまま）
-    [Header("外側の地面を透明にする")]
-    [SerializeField] private bool FadeOutside = true;
-    [SerializeField, Range(0f, 1f)] private float OuterAlpha = 0.15f; //一番外の地面の不透明度（1 で透明にしない、0 で見えない）
-
-    private Material _fadeSource;   //透明版を作った元のマテリアル
-    private Material[] _fadeMaterials; //i 枚目用の透明なマテリアル（全部の地面で使い回す）
-
-    //"Keep_" で始まる子は GroundAutomatically が作り直さずに使い回す
-    private const string SideGroundLeft = "Keep_SideGroundL";
-    private const string SideGroundRight = "Keep_SideGroundR";
+    [Header("パネル（地面の外の端に1つずつ。Element 0 が道のすぐ横、最後が一番外）")]
+    [SerializeField] private GameObject[] SidePanels = new GameObject[3];
 
     /// <summary>
-    /// GroundAutomatically で作り直さない子かどうか
+    /// GroundAutomatically で作り直さない子かどうか（"Keep_" で始まる子は使い回す）
     /// </summary>
     public static bool IsPersistentChild(string name)
     {
@@ -38,158 +32,110 @@ public class MapDecoration : MonoBehaviour
     }
 
     /// <summary>
-    /// 地面1枚分の飾りを置く（地面を作るたびに呼ばれる。古い飾りは GroundAutomatically が消す）
+    /// 地面1枚分の飾りを置く（地面を作るたびに呼ばれる）
     /// </summary>
     public void Decorate(GroundAutomatically chunk)
     {
         float width = chunk.ChunkWidth;
         float length = chunk.ChunkLength;
 
-        //清水 片側に SideGroundCount 枚、道から外へ向かって並べる（模様が引き伸ばされないように1枚ずつ分ける）
         for (int i = 0; i < SideGroundCount; i++)
         {
-            float offset = SideWidth * (i + 0.5f); //i 枚目の真ん中までの距離
-            Material material = GetSideMaterial(chunk.groundMaterial, i);
-            CreateSideGround(chunk, SideGroundLeft + i, -offset, length, material);
-            CreateSideGround(chunk, SideGroundRight + i, width + offset, length, material);
-        }
+            for (int side = -1; side <= 1; side += 2) //-1 が左、1 が右
+            {
+                float inner = side < 0 ? -SideWidth * i : width + SideWidth * i; //この地面の道側の端
+                float outer = inner + side * SideWidth;                           //この地面の外側の端
 
-        if (DecorPrefabs == null || DecorPrefabs.Length == 0) return;
+                CreateSideGround(chunk, "Keep_Ground" + side + "_" + i, (inner + outer) * 0.5f, length);
 
-        for (int i = 0; i < DecorPerSide; i++)
-        {
-            PlaceDecor(chunk, Random.Range(-SideWidth, -RoadMargin), length);
-            PlaceDecor(chunk, Random.Range(width + RoadMargin, width + SideWidth), length);
+                if (i < SidePanels.Length && SidePanels[i])
+                    PlacePanel(chunk, "Keep_Panel" + side + "_" + i, SidePanels[i], outer, length, side);
+
+                if (i < DecorGroundCount)
+                {
+                    float start = inner + side * (i == 0 ? RoadMargin : 0f);
+                    for (int n = 0; n < DecorPerSide; n++) PlaceDecor(chunk, Random.Range(start, outer), length);
+                }
+            }
         }
     }
 
-    private void CreateSideGround(GroundAutomatically chunk, string name, float centerX, float length, Material material)
+    //背景の地面（最初の1回だけ作って、あとは置き直すだけ）
+    private void CreateSideGround(GroundAutomatically chunk, string name, float centerX, float length)
     {
         Transform t = chunk.transform.Find(name);
         if (!t)
         {
-            GameObject plane = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            plane.name = name;
-            Destroy(plane.GetComponent<Collider>());
-            plane.transform.SetParent(chunk.transform, false);
-
-            t = plane.transform;
+            t = GameObject.CreatePrimitive(PrimitiveType.Plane).transform;
+            t.name = name;
+            t.SetParent(chunk.transform, false);
+            MakeDecor(t.gameObject);
+            if (chunk.groundMaterial) t.GetComponent<MeshRenderer>().sharedMaterial = chunk.groundMaterial;
         }
-
-        //清水 使い回すときも、毎回マテリアルを入れ直す（Inspector で透明度を変えてもすぐ反映されるように）
-        MeshRenderer renderer = t.GetComponent<MeshRenderer>();
-        if (renderer && material) renderer.sharedMaterial = material;
-
-        //Plane は 10m x 10m
         t.localPosition = new Vector3(centerX, SideGroundY, length * 0.5f);
-        t.localScale = new Vector3(SideWidth / 10f, 1f, length / 10f);
+        t.localScale = new Vector3(SideWidth / 10f, 1f, length / 10f); //Plane は 10m x 10m
     }
 
-    /// <summary>
-    /// 清水 i 枚目（0 が道のすぐ横）の地面のマテリアル。外に行くほど透明にする
-    /// </summary>
-    private Material GetSideMaterial(Material source, int index)
+    //パネルを地面の外の端に立てる（大きさはプレハブのまま。最初の1回だけ作って、あとは置き直すだけ）
+    private void PlacePanel(GroundAutomatically chunk, string name, GameObject prefab, float outerX, float length, int side)
     {
-        if (!source || !FadeOutside || index == 0 || SideGroundCount <= 1) return source;
-
-        //元のマテリアルか枚数が変わったら作り直す
-        if (_fadeSource != source || _fadeMaterials == null || _fadeMaterials.Length != SideGroundCount)
+        Transform t = chunk.transform.Find(name);
+        if (!t)
         {
-            ClearFadeMaterials();
-            _fadeSource = source;
-            _fadeMaterials = new Material[SideGroundCount];
+            t = Instantiate(prefab, chunk.transform).transform;
+            t.name = name;
+            MakeDecor(t.gameObject);
+            foreach (Renderer r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        //1枚目は 1、一番外は OuterAlpha。そのあいだは同じ割合で薄くする
-        float alpha = Mathf.Lerp(1f, OuterAlpha, index / (SideGroundCount - 1f));
-        Material m = _fadeMaterials[index];
-        if (!m)
-        {
-            m = MakeTransparent(source);
-            _fadeMaterials[index] = m;
-        }
-        Color c = m.color;
-        c.a = alpha;
-        m.color = c;
-        return m;
+        //向き：プレハブの向きのまま、長い辺が道に沿うように回す。右側は左側の反対向き
+        t.localPosition = Vector3.zero;
+        t.localRotation = prefab.transform.localRotation;
+        Bounds b = LocalBounds(chunk.transform, t);
+        float yaw = (b.size.x > b.size.z ? 90f : 0f) + (side < 0 ? 180f : 0f);
+        t.localRotation = Quaternion.Euler(0f, yaw, 0f) * prefab.transform.localRotation;
+
+        //見た目の外側の面を地面の外の端に、底を地面の高さに、前後は真ん中にそろえる
+        b = LocalBounds(chunk.transform, t);
+        float x = outerX - (side < 0 ? b.min.x : b.max.x);
+        t.localPosition = new Vector3(x, SideGroundY - b.min.y, length * 0.5f - b.center.z);
     }
 
-    /// <summary>
-    /// 清水 元のマテリアルの見た目（模様・色・凹凸）のまま、透明にできる URP の Lit マテリアルを作る
-    /// </summary>
-    private static Material MakeTransparent(Material source)
+    //見た目（Renderer）全体の大きさ。地面は回転も拡大もしていないので、位置を引くだけでローカルになる
+    private static Bounds LocalBounds(Transform chunk, Transform obj)
     {
-        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
-        Material m;
-        if (lit)
-        {
-            m = new Material(lit);
-            m.mainTexture = source.mainTexture;
-            m.mainTextureScale = source.mainTextureScale;
-            m.mainTextureOffset = source.mainTextureOffset;
-            m.color = source.color;
-            if (source.HasProperty("_BumpMap") && source.GetTexture("_BumpMap"))
-            {
-                m.SetTexture("_BumpMap", source.GetTexture("_BumpMap"));
-                m.EnableKeyword("_NORMALMAP");
-            }
-        }
-        else
-        {
-            m = new Material(source);
-        }
-        m.name = source.name + "_Fade";
+        Renderer[] renderers = obj.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return new Bounds(obj.localPosition, Vector3.zero);
 
-        //URP の Lit を「Transparent（透明）」にする設定
-        m.SetFloat("_Surface", 1f);
-        m.SetFloat("_Blend", 0f);
-        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-        m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-        m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
-        m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
-        m.SetFloat("_ZWrite", 0f);
-        m.SetOverrideTag("RenderType", "Transparent");
-        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        m.renderQueue = (int)RenderQueue.Transparent;
-        return m;
+        Bounds b = renderers[0].bounds;
+        foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+        b.center -= chunk.position;
+        return b;
     }
 
-    private void ClearFadeMaterials()
-    {
-        if (_fadeMaterials == null) return;
-        foreach (Material m in _fadeMaterials)
-        {
-            if (m) Destroy(m);
-        }
-        _fadeMaterials = null;
-    }
-
-    private void OnDestroy()
-    {
-        ClearFadeMaterials();
-    }
-
+    //ばらまく飾り（位置・向き・傾き・大きさをランダムに）
     private void PlaceDecor(GroundAutomatically chunk, float x, float length)
     {
+        if (DecorPrefabs == null || DecorPrefabs.Length == 0) return;
         GameObject prefab = DecorPrefabs[Random.Range(0, DecorPrefabs.Length)];
         if (!prefab) return;
 
         GameObject decor = Instantiate(prefab, chunk.transform);
         decor.name = "Decor";
-
-        float z = Random.Range(0f, length);
-        decor.transform.localPosition = new Vector3(x, SideGroundY - Random.Range(0f, MaxSink), z);
+        decor.transform.localPosition = new Vector3(x, SideGroundY - Random.Range(0f, MaxSink), Random.Range(0f, length));
         decor.transform.localRotation = Quaternion.Euler(Random.Range(-MaxTilt, MaxTilt), Random.Range(0f, 360f), Random.Range(-MaxTilt, MaxTilt));
         decor.transform.localScale *= Random.Range(ScaleRange.x, ScaleRange.y);
+        MakeDecor(decor);
+    }
 
-        //飾りなので当たり判定は消す
-        foreach (Collider col in decor.GetComponentsInChildren<Collider>(true))
+    //飾りにする：当たり判定を消して、障害物として数えられないようにする
+    private static void MakeDecor(GameObject obj)
+    {
+        foreach (Collider col in obj.GetComponentsInChildren<Collider>(true))
         {
+            col.enabled = false; //Destroy はフレームの最後なので、先に切っておく
             Destroy(col);
         }
-        foreach (Transform child in decor.GetComponentsInChildren<Transform>(true))
-        {
-            child.gameObject.layer = 0;
-        }
+        foreach (Transform child in obj.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 0;
     }
 }
