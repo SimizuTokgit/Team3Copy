@@ -61,6 +61,8 @@ public class GenerateObstacle : MonoBehaviour
 
     //清水 町の並べ方で先に決めた「必ず通れる道」の終わりのx（決めていなければ null）
     public float? PlannedCorridorEnd { get; private set; }
+    //清水 その道の途中の曲がり角（x が奥行き z、y が横の位置。決めていなければ null）
+    public IList<Vector2> PlannedBends { get; private set; }
     //清水 この地面に高速道路（坂も）があるか
     public bool HasHighway { get; private set; }
 
@@ -119,6 +121,7 @@ public class GenerateObstacle : MonoBehaviour
     {
         //清水 前の地面の分をリセット
         PlannedCorridorEnd = null;
+        PlannedBends = null;
         HasHighway = false;
         _laneX = null;
         _run = 0;
@@ -336,6 +339,7 @@ public class GenerateObstacle : MonoBehaviour
         };
         float? end = _streets.Build(CorridorStart(), s, _keepOut, _avoid);
         PlannedCorridorEnd = end;
+        PlannedBends = end.HasValue ? new List<Vector2>(_streets.Bends) : null;
         return end.HasValue;
     }
 

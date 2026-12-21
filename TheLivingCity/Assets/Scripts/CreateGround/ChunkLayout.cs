@@ -26,6 +26,8 @@ public class ChunkLayout
 
     public float CorridorStartX { get; private set; }
     public float CorridorEndX { get; private set; }
+    //清水 道の途中の曲がり角（x が奥行き z、y が横の位置 x）。無ければ始まりから終わりまで1回だけ曲がる
+    private readonly List<Vector2> _bends = new List<Vector2>();
     public float CorridorWidth { get; private set; }
 
     //この太さより細い障害物は「細い物」として扱う（m）
@@ -107,6 +109,7 @@ public class ChunkLayout
     {
         CorridorStartX = startX;
         CorridorWidth = width;
+        _bends.Clear();
 
         float roadWidth = _chunk.ChunkWidth;
         float minX = margin + width * 0.5f;
@@ -145,11 +148,13 @@ public class ChunkLayout
     /// 清水 道の終わりが決まっているとき（町の並べ方で、先に道を決めて並べたとき）
     /// 並べるときに道をあけてあるので、ここでどける物はふつう無い（念のため）
     /// </summary>
-    public void ClearCorridorTo(float startX, float endX, float width)
+    public void ClearCorridorTo(float startX, float endX, float width, IList<Vector2> bends = null)
     {
         CorridorStartX = startX;
         CorridorEndX = endX;
         CorridorWidth = width;
+        _bends.Clear();
+        if (bends != null) _bends.AddRange(bends);
 
         //ふさいでいるまとまりを消す（必ず通れる道は細い物も置かない）
         RemoveUnits(b => Blocks(b, CorridorStartX, CorridorEndX));
@@ -235,8 +240,51 @@ public class ChunkLayout
     /// </summary>
     public float CorridorX(float localZ)
     {
-        float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localZ / _chunk.ChunkLength));
-        return Mathf.Lerp(CorridorStartX, CorridorEndX, t);
+        return PathX(CorridorStartX, CorridorEndX, _bends, _chunk.ChunkLength, localZ);
+    }
+
+    /// <summary>
+    /// 清水 道の形：始まり → 曲がり角 → … → 終わり を、それぞれなめらかに（SmoothStep で）つなぐ
+    /// bends の x は奥行き z、y は横の位置。曲がり角が無ければ今までと同じ1回だけ曲がる道
+    /// （町の並べ方 StreetPatterns も同じ式を使う）
+    /// </summary>
+    public static float PathX(float startX, float endX, IList<Vector2> bends, float length, float z)
+    {
+        float z0 = 0f;
+        float x0 = startX;
+        int n = bends == null ? 0 : bends.Count;
+        for (int i = 0; i <= n; i++)
+        {
+            float z1 = i < n ? bends[i].x : length;
+            float x1 = i < n ? bends[i].y : endX;
+            if (z <= z1 || i == n)
+            {
+                float t = z1 > z0 ? Mathf.Clamp01((z - z0) / (z1 - z0)) : 1f;
+                return Mathf.Lerp(x0, x1, Mathf.SmoothStep(0f, 1f, t));
+            }
+            z0 = z1;
+            x0 = x1;
+        }
+        return endX;
+    }
+
+    /// <summary>
+    /// 清水 奥行き za〜zb のあいだで、道の真ん中が通るxのいちばん左と右
+    /// （曲がり角と曲がり角のあいだは一方向にしか動かないので、はしと曲がり角だけ見ればよい）
+    /// </summary>
+    public static void PathRange(float startX, float endX, IList<Vector2> bends, float length, float za, float zb, out float min, out float max)
+    {
+        float a = PathX(startX, endX, bends, length, za);
+        float b = PathX(startX, endX, bends, length, zb);
+        min = Mathf.Min(a, b);
+        max = Mathf.Max(a, b);
+        if (bends == null) return;
+        foreach (Vector2 bend in bends)
+        {
+            if (bend.x <= za || bend.x >= zb) continue;
+            min = Mathf.Min(min, bend.y);
+            max = Mathf.Max(max, bend.y);
+        }
     }
 
     /// <summary>
@@ -280,11 +328,11 @@ public class ChunkLayout
         float zMax = Mathf.Clamp(b.Max.z, 0f, _chunk.ChunkLength);
         if (b.Max.z < 0f || b.Min.z > _chunk.ChunkLength) return false;
 
-        float c0 = Mathf.Lerp(startX, endX, Mathf.SmoothStep(0f, 1f, zMin / _chunk.ChunkLength));
-        float c1 = Mathf.Lerp(startX, endX, Mathf.SmoothStep(0f, 1f, zMax / _chunk.ChunkLength));
+        //清水 曲がり角があっても、そのあいだで道がいちばん左・右に来る所までを見る
+        PathRange(startX, endX, _bends, _chunk.ChunkLength, zMin, zMax, out float cMin, out float cMax);
         float half = CorridorWidth * 0.5f;
-        float left = Mathf.Min(c0, c1) - half;
-        float right = Mathf.Max(c0, c1) + half;
+        float left = cMin - half;
+        float right = cMax + half;
 
         return b.Max.x > left && b.Min.x < right;
     }

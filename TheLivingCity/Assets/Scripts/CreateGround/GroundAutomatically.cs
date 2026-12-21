@@ -59,7 +59,7 @@ public class GroundAutomatically : MonoBehaviour
     [SerializeField] private float CorridorWidth = 9f;   //道の幅
     [SerializeField] private float CorridorDrift = 16f;  //地面1枚で道が横にずれてよい量
     [SerializeField] private float CorridorMargin = 3f;  //壁からどれだけ離すか
-    [SerializeField, Range(0f, 1f)] private float ItemOnCorridorRate = 0.6f; //アイテムを道の上に置く割合
+    [SerializeField, Range(0f, 1f)] private float ItemOnCorridorRate = 0.35f; //アイテムを道の上に置く割合（清水 多いとアイテムの列で通り道が分かってしまうので 0.6→0.35）
     [SerializeField, Range(0f, 1f)] private float ItemInAirRate = 0.2f;      //ジャンプで取る高さに置く割合
     [SerializeField] private float MinGap = 8f;      //どの列にも必ず空ける隙間の幅
     [Header("分岐で選んだ難易度の差")]
@@ -361,7 +361,7 @@ public class GroundAutomatically : MonoBehaviour
         float corridorStart = _ground.GetCorridorStart(chunkZ, ChunkWidth * 0.5f);
         //清水 町の並べ方で並べたときは、並べる前に決めた道をそのまま使う（その道をあけて並べてある）
         if (_generateObstacle.PlannedCorridorEnd.HasValue)
-            _layout.ClearCorridorTo(corridorStart, _generateObstacle.PlannedCorridorEnd.Value, CorridorWidth);
+            _layout.ClearCorridorTo(corridorStart, _generateObstacle.PlannedCorridorEnd.Value, CorridorWidth, _generateObstacle.PlannedBends);
         else
             _layout.ClearCorridor(corridorStart, CorridorWidth, CorridorDrift, CorridorMargin);
         _ground.SetCorridorEnd(chunkZ, _layout.CorridorEndX);

@@ -25,6 +25,16 @@ public class StreetPatterns
         Lanes,   //電柱・並木の車線
         Arches,  //鉄塔のアーチくぐり
         Scatter, //ばらまき
+        Clusters, //清水 まとまり（建物・車・看板のまわりに小物をよせて、道のまわりにばらばらに置く）
+    }
+
+    //清水 先に決めておく区間（奥行き Z0〜Z1、そのあとに Gap だけ空ける）
+    private struct Section
+    {
+        public Pattern Pattern;
+        public float Z0;
+        public float Z1;
+        public float Gap;
     }
 
     //車線1本（必ず通れる道からのきょり）
@@ -45,6 +55,10 @@ public class StreetPatterns
     private float _end;    //必ず通れる道の終わりのx
     private float _half;   //必ず通れる道の幅の半分
     private readonly List<Rect> _used = new List<Rect>(); //置いた物の場所（x, z）。重ならないように
+    private readonly List<Vector2> _bends = new List<Vector2>(); //清水 道の途中の曲がり角（x が奥行き z、y が横の位置）
+
+    /// <summary>清水 Build で決めた道の曲がり角（ChunkLayout にも同じ形の道を渡す）</summary>
+    public IList<Vector2> Bends => _bends;
 
     //線路の1本の長さ（地面に合わせて傾けるので短めに区切る）
     private const float RailPiece = 8f;
@@ -68,6 +82,7 @@ public class StreetPatterns
         _l = _chunk.ChunkLength;
         _half = s.CorridorWidth * 0.5f;
         _used.Clear();
+        _bends.Clear();
         if (keepOut != null) _used.AddRange(keepOut);
 
         bool hasBuilding = _catalog.Pick(Role.Building) != null;
@@ -82,6 +97,8 @@ public class StreetPatterns
         _end = end.Value;
 
         //奥行きを区間に分けて、区間ごとに形を決める
+        //清水 先に区間を全部決めて、道の曲がり角を決めてから並べる（並べる物が曲がった道をよけられるように）
+        List<Section> plan = new List<Section>();
         float z = Random.Range(3f, 8f);
         Pattern last = Pattern.Scatter;
         for (int guard = 0; guard < 8 && z < _l - 12f; guard++)
@@ -90,20 +107,71 @@ public class StreetPatterns
             float len = Mathf.Min(SectionLength(p), _l - 2f - z);
             if (len < 12f) break;
 
-            if (!BuildSection(p, z, z + len))
-            {
-                //置けなかったら今まで通りばらまく
-                BuildSection(Pattern.Scatter, z, z + len);
-                p = Pattern.Scatter;
-            }
+            float gap = Random.Range(5f, 10f); //区間のあいだは少し空ける（息をつく所）
+            plan.Add(new Section { Pattern = p, Z0 = z, Z1 = z + len, Gap = gap });
             last = p;
-
-            //区間のあいだは少し空ける（息をつく所）。たまに道のはしに大きな目印を置く
-            float gap = Random.Range(5f, 10f);
-            if (Random.value < 0.3f) PlaceEdgeLandmark(z + len, z + len + gap);
             z += len + gap;
         }
+
+        MakeBends(plan, avoid);
+
+        foreach (Section sec in plan)
+        {
+            //置けなかったら今まで通りばらまく
+            if (!BuildSection(sec.Pattern, sec.Z0, sec.Z1)) BuildSection(Pattern.Scatter, sec.Z0, sec.Z1);
+            //たまに道のはしに大きな目印を置く
+            if (Random.value < 0.3f) PlaceEdgeLandmark(sec.Z1, sec.Z1 + sec.Gap);
+        }
         return _end;
+    }
+
+    /// <summary>
+    /// 清水 まとまり・ばらまきの区間で、道を左右に曲げる（まっすぐな空き地が見えて、通り道がすぐ分かってしまわないように）
+    /// 曲がる量は、前の曲がり角からのきょり × BendRate まで（ハンドルを切って間に合う量）
+    /// </summary>
+    private void MakeBends(List<Section> plan, List<Rect> avoid)
+    {
+        _bends.Clear();
+        //高速道路の柱や坂があるときは曲げない（柱をさけて決めた道のまま）
+        if (avoid != null && avoid.Count > 0) return;
+
+        float minX = _s.CorridorMargin + _half;
+        float maxX = _w - _s.CorridorMargin - _half;
+        float lastZ = 0f;
+        float lastX = _start;
+        int dir = Random.value < 0.5f ? -1 : 1;
+
+        foreach (Section sec in plan)
+        {
+            if (sec.Pattern != Pattern.Clusters && sec.Pattern != Pattern.Scatter) continue; //路地・車線・アーチは今まで通り
+
+            int count = sec.Z1 - sec.Z0 > 30f ? 2 : 1;
+            for (int k = 0; k < count; k++)
+            {
+                float bz = Mathf.Lerp(sec.Z0, sec.Z1, (k + Random.Range(0.3f, 0.7f)) / count);
+                float reach = (bz - lastZ) * BendRate();
+                if (reach < 4f) continue;
+
+                float shift = Random.Range(0.5f, 1f) * reach;
+                float bx = lastX + dir * shift;
+                if (bx < minX || bx > maxX) //かべに当たるなら反対へ
+                {
+                    dir = -dir;
+                    bx = lastX + dir * shift;
+                }
+                bx = Mathf.Clamp(bx, minX, maxX);
+                if (Mathf.Abs(bx - lastX) < 3f) continue;
+
+                _bends.Add(new Vector2(bz, bx));
+                lastZ = bz;
+                lastX = bx;
+                dir = -dir; //次は反対へ曲げる（ジグザグ）
+            }
+        }
+
+        //最後の曲がり角から地面の終わりまでに曲がりきれるように、終わりを近づける
+        float endReach = (_l - lastZ) * BendRate();
+        _end = Mathf.Clamp(_end, lastX - endReach, lastX + endReach);
     }
 
     // ===============================
@@ -112,12 +180,21 @@ public class StreetPatterns
 
     private float C(float z)
     {
-        return Mathf.Lerp(_start, _end, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(z / _l)));
+        return ChunkLayout.PathX(_start, _end, _bends, _l, z);
     }
 
-    //道はかならず一方向に曲がるので、範囲のはしだけ見ればよい
-    private float MinC(float z0, float z1) { return Mathf.Min(C(z0), C(z1)); }
-    private float MaxC(float z0, float z1) { return Mathf.Max(C(z0), C(z1)); }
+    //清水 曲がり角があっても、そのあいだで道がいちばん左・右に来る所までを見る
+    private float MinC(float z0, float z1)
+    {
+        ChunkLayout.PathRange(_start, _end, _bends, _l, z0, z1, out float min, out _);
+        return min;
+    }
+
+    private float MaxC(float z0, float z1)
+    {
+        ChunkLayout.PathRange(_start, _end, _bends, _l, z0, z1, out _, out float max);
+        return max;
+    }
 
     private float Slope(float z)
     {
@@ -165,13 +242,15 @@ public class StreetPatterns
     {
         float[] w =
         {
-            hasBuilding ? 4f : 0f, //Alley
-            hasSmall ? 3f : 0f,    //Lanes
-            hasArch ? 2f : 0f,     //Arches
-            1f,                    //Scatter
+            //清水 道に沿って並ぶ形（路地・車線）は通り道が分かりやすいので減らして、まとまりを多めにする
+            hasBuilding ? 1.5f : 0f, //Alley
+            hasSmall ? 1f : 0f,      //Lanes
+            hasArch ? 1.5f : 0f,     //Arches
+            1.5f,                    //Scatter
+            4f,                      //Clusters
         };
         //同じ形が続かないように
-        w[(int)last] *= 0.2f;
+        w[(int)last] *= last == Pattern.Clusters ? 0.6f : 0.2f; //まとまりは続いてもよい
 
         float total = 0f;
         foreach (float v in w) total += v;
@@ -191,6 +270,7 @@ public class StreetPatterns
             case Pattern.Alley: return Random.Range(18f, 34f);
             case Pattern.Lanes: return Random.Range(26f, 44f);
             case Pattern.Arches: return Random.Range(24f, 48f);
+            case Pattern.Clusters: return Random.Range(22f, 40f);
             default: return Random.Range(14f, 24f);
         }
     }
@@ -202,6 +282,7 @@ public class StreetPatterns
             case Pattern.Alley: return BuildAlley(z0, z1);
             case Pattern.Lanes: return BuildLanes(z0, z1);
             case Pattern.Arches: return BuildArches(z0, z1);
+            case Pattern.Clusters: return BuildClusters(z0, z1);
             default:
                 int count = Mathf.RoundToInt(_catalog.GetCount(_s.Difficulty) * (z1 - z0) / _l);
                 _owner.ScatterRange(z0 + 3f, z1 - 3f, Mathf.Max(1, count), false);
@@ -226,7 +307,9 @@ public class StreetPatterns
             float z = z0 + Random.Range(0f, 2f);
             for (int guard = 0; guard < 10 && z < z1 - 4f; guard++)
             {
-                float depth = FillBand(side, z, z1, (a, b) => side < 0 ? MinC(a, b) - aw : MaxC(a, b) + aw, second, Role.Building, ref placed);
+                //清水 建物ごとに道からのはなれ方を変えて、壁をでこぼこにする（まっすぐな壁だと通り道がすぐ分かる）
+                float jitter = Random.Range(0f, 4f);
+                float depth = FillBand(side, z, z1, (a, b) => side < 0 ? MinC(a, b) - aw - jitter : MaxC(a, b) + aw + jitter, second, Role.Building, ref placed);
                 if (depth <= 0f) break;
 
                 //たまに横道（建物のあいだを空ける）
@@ -313,7 +396,7 @@ public class StreetPatterns
     private bool BuildLanes(float z0, float z1)
     {
         float laneW = LaneWidth();
-        float d1 = _half + 1.2f; //必ず通れる道のとなりの区切り
+        float d1 = _half + Random.Range(1.2f, 4.5f); //必ず通れる道のとなりの区切り（清水 道のすぐ横にそろわないように、はなれ方を毎回変える）
         bool placed = false;
 
         //使える車線（壁の内側に入るもの）
@@ -625,6 +708,98 @@ public class StreetPatterns
     }
 
     // ===============================
+    // 清水 まとまり
+    // 建物・車・看板を1つ置いて、そのまわりに木・電柱・看板・車を1〜3個よせる
+    // まとまりを道のまわりにばらばらに置き、道からのはなれ方もまとまりごとに変える
+    // （道のふちに物がそろわないので、どこが通り道か遠くからは分かりにくい）
+    // ===============================
+
+    private bool BuildClusters(float z0, float z1)
+    {
+        //だいたい「地面1枚に置く数」に合わせる（1つのまとまりは2〜3個）
+        int target = Mathf.Max(2, Mathf.RoundToInt(_catalog.GetCount(_s.Difficulty) * (z1 - z0) / _l / 2.2f));
+        int made = 0;
+        for (int t = 0; t < target * 3 && made < target; t++)
+        {
+            float cz = Random.Range(z0, z1);
+            float cx = Random.Range(3f, _w - 3f);
+
+            //道の上に来たら道のわきへ。どれだけはなすかは毎回ちがう
+            float c = C(cz);
+            if (Mathf.Abs(cx - c) < _half + 1f)
+            {
+                float side = cx < c ? -1f : 1f;
+                cx = c + side * (_half + Random.Range(1f, 6f));
+            }
+            if (PlaceCluster(cx, cz, z0, z1)) made++;
+        }
+        return made > 0;
+    }
+
+    private bool PlaceCluster(float cx, float cz, float z0, float z1)
+    {
+        //まん中の物：建物・乗り物・看板から選ぶ
+        float r = Random.value;
+        Role role = r < 0.4f ? Role.Building : (r < 0.75f ? Role.Vehicle : Role.Prop);
+        bool placed = TryPlaceAt(role, cx, cz, z0, z1, out Rect core);
+        float radius = placed ? Mathf.Max(core.width, core.height) * 0.5f : 0f;
+
+        //まわりに小さい物をよせる
+        int extra = Random.Range(1, 4);
+        for (int k = 0; k < extra * 2 && extra > 0; k++)
+        {
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            float dist = radius + Random.Range(1.5f, 5f);
+            Role small = Random.value < 0.6f ? Role.Small : (Random.value < 0.5f ? Role.Prop : Role.Vehicle);
+            if (!TryPlaceAt(small, cx + Mathf.Cos(angle) * dist, cz + Mathf.Sin(angle) * dist, z0, z1, out _)) continue;
+            placed = true;
+            extra--;
+        }
+        return placed;
+    }
+
+    /// <summary>
+    /// 役割から1つ選んで、見た目の真ん中が (cx, cz) に来るように置く（道・ほかの物・地面の外にかかるなら置かない）
+    /// 乗り物はだいたい道に沿った向きで少しななめ（乗り捨てられた感じ）、ほかは 90° ずつランダムな向き
+    /// </summary>
+    private bool TryPlaceAt(Role role, float cx, float cz, float z0, float z1, out Rect r)
+    {
+        r = default;
+        ObstacleCatalog.Entry e = _catalog.Pick(role);
+        if (e == null) return false;
+
+        float scale = Random.Range(e.ScaleRange.x, e.ScaleRange.y);
+        GameObject obj = _owner.CreateEntry(e, 0f, scale, true);
+
+        float yaw;
+        if (role == Role.Vehicle)
+        {
+            Rect f0 = Footprint(obj);
+            yaw = (f0.width > f0.height ? 90f : 0f) + (Random.value < 0.5f ? 180f : 0f) + Random.Range(-35f, 35f);
+        }
+        else
+        {
+            yaw = 90f * Random.Range(0, 4);
+        }
+        SetYaw(obj, e, yaw);
+
+        Rect fp = Footprint(obj);
+        float px = cx - fp.center.x;
+        float pz = cz - fp.center.y;
+        r = Move(fp, px, pz);
+
+        bool inside = r.xMin >= 0.5f && r.xMax <= _w - 0.5f
+            && r.yMin >= Mathf.Max(0.5f, z0 - 2f) && r.yMax <= Mathf.Min(_l - 0.5f, z1 + 2f);
+        if (!inside || !Fits(r, true))
+        {
+            GenerateObstacle.Discard(obj);
+            return false;
+        }
+        Commit(obj, e, px, pz, r);
+        return true;
+    }
+
+    // ===============================
     // 道のはしの大きな目印（風車など）
     // ===============================
 
@@ -657,6 +832,17 @@ public class StreetPatterns
             case GenerateObstacle.Difficulty.Easy: return 12.5f;
             case GenerateObstacle.Difficulty.Hard: return 9.8f;
             default: return 11f;
+        }
+    }
+
+    //清水 道を曲げてよい量（前の曲がり角からのきょり 1m あたり）。速いと曲がりきれないので控えめ
+    private float BendRate()
+    {
+        switch (_s.Difficulty)
+        {
+            case GenerateObstacle.Difficulty.Easy: return 0.22f;
+            case GenerateObstacle.Difficulty.Hard: return 0.34f;
+            default: return 0.28f;
         }
     }
 
