@@ -107,7 +107,7 @@ public class StreetPatterns
             float len = Mathf.Min(SectionLength(p), _l - 2f - z);
             if (len < 12f) break;
 
-            float gap = Random.Range(5f, 10f); //区間のあいだは少し空ける（息をつく所）
+            float gap = Random.Range(3f, 7f); //区間のあいだは少し空ける（息をつく所）（清水 すき間が目立つので 5〜10 → 3〜7）
             plan.Add(new Section { Pattern = p, Z0 = z, Z1 = z + len, Gap = gap });
             last = p;
             z += len + gap;
@@ -716,8 +716,8 @@ public class StreetPatterns
 
     private bool BuildClusters(float z0, float z1)
     {
-        //だいたい「地面1枚に置く数」に合わせる（1つのまとまりは2〜3個）
-        int target = Mathf.Max(2, Mathf.RoundToInt(_catalog.GetCount(_s.Difficulty) * (z1 - z0) / _l / 2.2f));
+        //まとまりの数（「地面1枚に置く数」から決める。1つのまとまりは3〜5個）。数を減らすときは 1.7 を大きくする
+        int target = Mathf.Max(2, Mathf.RoundToInt(_catalog.GetCount(_s.Difficulty) * (z1 - z0) / _l / 1.7f));
         int made = 0;
         for (int t = 0; t < target * 3 && made < target; t++)
         {
@@ -744,12 +744,12 @@ public class StreetPatterns
         bool placed = TryPlaceAt(role, cx, cz, z0, z1, out Rect core);
         float radius = placed ? Mathf.Max(core.width, core.height) * 0.5f : 0f;
 
-        //まわりに小さい物をよせる
-        int extra = Random.Range(1, 4);
+        //まわりに小さい物をよせる（2〜4個）
+        int extra = Random.Range(2, 5);
         for (int k = 0; k < extra * 2 && extra > 0; k++)
         {
             float angle = Random.Range(0f, Mathf.PI * 2f);
-            float dist = radius + Random.Range(1.5f, 5f);
+            float dist = radius + Random.Range(0.8f, 3f); //まん中の物からのすき間（小さいほど密集する）
             Role small = Random.value < 0.6f ? Role.Small : (Random.value < 0.5f ? Role.Prop : Role.Vehicle);
             if (!TryPlaceAt(small, cx + Mathf.Cos(angle) * dist, cz + Mathf.Sin(angle) * dist, z0, z1, out _)) continue;
             placed = true;

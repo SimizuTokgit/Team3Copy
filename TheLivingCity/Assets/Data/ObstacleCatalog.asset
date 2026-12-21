@@ -243,8 +243,8 @@ MonoBehaviour:
     ElectricBattleOnly: 0
     Role: 6
     PatternOnly: 1
-  CountEasy: 13
-  CountNormal: 19
-  CountHard: 24
+  CountEasy: 16
+  CountNormal: 24
+  CountHard: 30
   MinSpacing: 6
   EdgeMargin: 3

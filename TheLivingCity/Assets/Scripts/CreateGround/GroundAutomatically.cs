@@ -97,6 +97,13 @@ public class GroundAutomatically : MonoBehaviour
     // ===============================
     public void ApplyRouteSettings(RouteType route)
     {
+        //清水 ストーリーはルートを選ばないので、いつも普通の難しさ
+        if (!PlayModeInfo.IsEndless)
+        {
+            currentDifficulty = GenerateObstacle.Difficulty.Normal;
+            return;
+        }
+
         switch (route)
         {
             case RouteType.Left: // 安全ルート

@@ -552,7 +552,7 @@ public class TutorialManager : MonoBehaviour
                 Kind = StepKind.Read,
                 PictureName = "step5_checkpoint",
                 Title = "チェックポイントと分かれ道",
-                Body = "チェックポイントを通ると HP が回復する（エンドレスでは残り時間も）。\nその先の分かれ道では、左右の看板のアイテムを見て道を選ぼう。道によって難しさともらえるアイテムが変わるよ。",
+                Body = "チェックポイントを通ると HP が回復する（エンドレスでは残り時間も）。\nエンドレスでは、その先の分かれ道で左右の看板のアイテムを見て道を選ぼう。道によって難しさともらえるアイテムが変わるよ。",
                 Goal = "",
                 Keys = "",
             },

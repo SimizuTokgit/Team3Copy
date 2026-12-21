@@ -308,7 +308,8 @@ public class GeneretoGround : MonoBehaviour
                 BranchesUI.SetActive(false);
 
                 //清水 ボス戦中は道を選ばない（いつも普通の難しさ）。選ぶのはふつうの道だけ
-                if (!_isBoss)
+                //清水 ルート選択はエンドレスだけ。ストーリーは選ばない（チェックポイントは今まで通り作る）
+                if (!_isBoss && PlayModeInfo.IsEndless)
                 {
                     //難易度変更
                     ChangeDifficult();
@@ -356,7 +357,8 @@ public class GeneretoGround : MonoBehaviour
     public void BranchStartSet()
     {
         //清水 ボス戦中は道を選ばないので、分かれ道の案内も出さない
-        BranchesUI.SetActive(!_isBoss);
+        //清水 ストーリーはルート選択をしないので出さない（エンドレスだけ）
+        BranchesUI.SetActive(!_isBoss && PlayModeInfo.IsEndless);
         GroundNumberReset();
 
         //for (int i = 0; i < ground.Count; i++)
