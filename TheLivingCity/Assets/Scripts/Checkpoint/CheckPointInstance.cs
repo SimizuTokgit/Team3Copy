@@ -63,13 +63,17 @@ public class CheckPointInstance : MonoBehaviour
     /// </summary>
     public void InstanceCheckPoints(float moveDis)
     {
+        //次のチェックポイントの位置
+        //清水 今までは moveDis を2回足していて、間隔が設定（pointIntervals）より 100〜200m 長くなっていた
+        float z = pointIntervals * checkpointNumber + checkpointOffset + moveDis;
+
         //次のチェックポイントがゴールを超えたら生成しない
-        if (golePosition <= pointIntervals * checkpointNumber + moveDis + checkpointOffset)
+        if (golePosition <= z)
             return;
 
         checkpointOffset += moveDis;
 
-        GameObject Check = Instantiate(CheckPoint, new Vector3(0, 0, pointIntervals * checkpointNumber + moveDis + checkpointOffset), Quaternion.identity);
+        GameObject Check = Instantiate(CheckPoint, new Vector3(0, 0, z), Quaternion.identity);
 
         GameObject checkObj = Instantiate(CheckPointObj, Check.transform.position + new Vector3(24, 20, 0), Quaternion.identity);
 

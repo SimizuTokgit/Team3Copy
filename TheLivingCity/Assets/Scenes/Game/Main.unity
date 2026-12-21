@@ -4202,8 +4202,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91b2fac4f4cc46248a17145209e9fc1f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimeManager
-  TIME_LIMIT: 30
-  TIME_RECOVERY: 15
+  TIME_LIMIT: 45
+  TIME_RECOVERY: 35
   LOW_TIME_THRESHOLD: 10
   REMAINING_TIME_NUMBER: {fileID: 895768237}
   _remainingTime: 0
