@@ -16,7 +16,8 @@ public class PlayerMoveController
 
     private readonly float AngleLimit = 85.0f;
 
-    private readonly float NormalGravity = -20f;
+    //清水 空中の重力。ボスへ飛ばすジャンプ台（BossRampLauncher）と、ジャンプ台の先のアイテム（ItemGenerate.SpawnArc）もこの値で計算する
+    public const float NormalGravity = -20f;
     private readonly float DiveGravity = -50f;
 
     private readonly float baseDecel = 0.70f; //70%失う
@@ -130,7 +131,8 @@ public class PlayerMoveController
     }
 
 
-    private readonly float jumpPower = 14f;
+    //清水 ItemGenerate.SpawnArc（ジャンプ台の先のアイテム）もこの値で計算する
+    public const float jumpPower = 14f;
     private readonly float speedInfluence = 0.2f;
     public Vector3 AttackJump(Vector3 currentVelocity,Transform transform)
     {

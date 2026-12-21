@@ -147,13 +147,14 @@ public class ItemGenerate : MonoBehaviour
 
     /// <summary>
     /// 清水 ジャンプ台の上の端（ローカル座標）から飛び出したときの軌道に沿ってアイテムを並べる
-    /// だいたい秒速45mで飛び出したときの放物線（AirMoveState の重力 12）
+    /// だいたい秒速45mで飛び出したときの放物線
+    /// （清水 重力とジャンプの強さが変わっていたので、プレイヤーの値をそのまま使うようにした）
     /// </summary>
     public void SpawnArc(Vector3 rampTop, int count)
     {
         const float speed = 45f;
-        const float jumpSpeed = 2f + speed * 0.2f; //PlayerMoveController.AttackJump と同じ
-        const float gravity = 12f;
+        const float jumpSpeed = PlayerMoveController.jumpPower;      //飛び出したときの上向きの速さ（GroundMoveState の Jump）
+        const float gravity = -PlayerMoveController.NormalGravity;
         const float interval = 0.28f;              //アイテムの間隔（秒）
 
         for (int i = 1; i <= count; i++)

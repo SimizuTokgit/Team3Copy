@@ -5,7 +5,8 @@
 //前に進む速さはそのままで、上向きの速さだけ計算して入れる
 public class BossRampLauncher : MonoBehaviour
 {
-    private const float Gravity = 12f;        //AirMoveState の重力（PlayerMoveController.NormalGravity）
+    //空中の重力（清水 プレイヤーの重力が 12→20 に変わったのに 12 のままだったので、低く短くしか飛ばずボスに届かなかった。プレイヤーの値をそのまま使う）
+    private const float Gravity = -PlayerMoveController.NormalGravity;
     private const float AimHeight = 8f;       //ボスの中心より少し上をねらう
     private const float MaxWaitTime = 0.5f;   //空中の状態になるまで待つ時間
 
