@@ -18,17 +18,17 @@ public class CineCameraController : MonoBehaviour
         string bossName = boss.name.Replace("(Clone)", "");
         if (bossName == "MotherComputer")
         {
-            CineCamera[0].transform.position = new Vector3(-45f, 45f, boss.position.z - 150f);
-            CineCamera[1].transform.position = new Vector3(45f, 45f, boss.position.z - 150f);
-            CineCamera[2].transform.position = new Vector3(20f, 45f, boss.position.z - 200f);
-            CineCamera[3].transform.position = new Vector3(20f, 45f, boss.position.z - 400f);
+            CineCamera[0].transform.position = new Vector3(-25f, 45f, boss.position.z - 120f);
+            CineCamera[1].transform.position = new Vector3(45f, 45f, boss.position.z - 120f);
+            CineCamera[2].transform.position = new Vector3(20f, 20, boss.position.z - 50f);
+            CineCamera[3].transform.position = new Vector3(20f, 20, boss.position.z - 150f);
         }
         else if(bossName == "MotherComputerMini")
         {
-            CineCamera[0].transform.position = new Vector3(20f, 20f, boss.position.z - 10f);
-            CineCamera[1].transform.position = new Vector3(26f, 20f, boss.position.z - 10f);
-            CineCamera[2].transform.position = new Vector3(23f, 22f, boss.position.z - 20f);
-            CineCamera[3].transform.position = new Vector3(23f, 22f, boss.position.z - 40f);
+            CineCamera[0].transform.position = new Vector3(22f, 21f, boss.position.z - 8f);
+            CineCamera[1].transform.position = new Vector3(27f, 21f, boss.position.z - 8f);
+            CineCamera[2].transform.position = new Vector3(24f, 22f, boss.position.z - 5f);
+            CineCamera[3].transform.position = new Vector3(24f, 20f, boss.position.z - 10f);
         }
     }
 }
