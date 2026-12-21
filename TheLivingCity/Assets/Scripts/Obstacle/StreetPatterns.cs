@@ -6,6 +6,7 @@ using Role = ObstacleCatalog.ObstacleRole;
 //地面1枚を「町の通り」として組み立てる
 //・ただ散らばすのではなく、奥行きを区間に分けて、区間ごとに形を決めて並べる
 //  ビルの壁と路地 / 電柱・並木で区切った車線（線路・止まっている車） / 鉄塔のアーチくぐり / 今まで通りのばらまき
+//  まとまり / 通せんぼ（大きい物で道を横切る壁）
 //・先に「必ず通れる道」（ChunkLayout と同じ曲がり方）を決めて、その道をあけるように並べる
 //  なので、あとで ChunkLayout がどける物はほとんど出ない
 //・カタログの Role（役割）で、どの物をどこに使うかを決める
@@ -26,6 +27,7 @@ public class StreetPatterns
         Arches,  //鉄塔のアーチくぐり
         Scatter, //ばらまき
         Clusters, //清水 まとまり（建物・車・看板のまわりに小物をよせて、道のまわりにばらばらに置く）
+        Barrier,  //清水 通せんぼ（建物・電車・トラックを横にならべて、道を横切る壁にする）
     }
 
     //清水 先に決めておく区間（奥行き Z0〜Z1、そのあとに Gap だけ空ける）
@@ -143,7 +145,8 @@ public class StreetPatterns
 
         foreach (Section sec in plan)
         {
-            if (sec.Pattern != Pattern.Clusters && sec.Pattern != Pattern.Scatter) continue; //路地・車線・アーチは今まで通り
+            //路地・車線・アーチは今まで通り。通せんぼは曲げて、壁ごとに抜け道の場所をずらす
+            if (sec.Pattern != Pattern.Clusters && sec.Pattern != Pattern.Scatter && sec.Pattern != Pattern.Barrier) continue;
 
             int count = sec.Z1 - sec.Z0 > 30f ? 2 : 1;
             for (int k = 0; k < count; k++)
@@ -243,11 +246,13 @@ public class StreetPatterns
         float[] w =
         {
             //清水 道に沿って並ぶ形（路地・車線）は通り道が分かりやすいので減らして、まとまりを多めにする
+            //清水 細い物ばかりになる車線・ばらまきは減らして、大きい物の通せんぼを足した
             hasBuilding ? 1.5f : 0f, //Alley
-            hasSmall ? 1f : 0f,      //Lanes
+            hasSmall ? 0.6f : 0f,    //Lanes
             hasArch ? 1.5f : 0f,     //Arches
-            1.5f,                    //Scatter
-            4f,                      //Clusters
+            0.8f,                    //Scatter
+            3.5f,                    //Clusters
+            hasBuilding ? 2.5f : 0f, //Barrier
         };
         //同じ形が続かないように
         w[(int)last] *= last == Pattern.Clusters ? 0.6f : 0.2f; //まとまりは続いてもよい
@@ -271,6 +276,7 @@ public class StreetPatterns
             case Pattern.Lanes: return Random.Range(26f, 44f);
             case Pattern.Arches: return Random.Range(24f, 48f);
             case Pattern.Clusters: return Random.Range(22f, 40f);
+            case Pattern.Barrier: return Random.Range(34f, 52f);
             default: return Random.Range(14f, 24f);
         }
     }
@@ -283,6 +289,7 @@ public class StreetPatterns
             case Pattern.Lanes: return BuildLanes(z0, z1);
             case Pattern.Arches: return BuildArches(z0, z1);
             case Pattern.Clusters: return BuildClusters(z0, z1);
+            case Pattern.Barrier: return BuildBarrier(z0, z1);
             default:
                 int count = Mathf.RoundToInt(_catalog.GetCount(_s.Difficulty) * (z1 - z0) / _l);
                 _owner.ScatterRange(z0 + 3f, z1 - 3f, Mathf.Max(1, count), false);
@@ -441,10 +448,10 @@ public class StreetPatterns
             }
         }
 
-        //区切りの柱
+        //区切りの柱（清水 細い物が多すぎるので、道に近い2列だけにした）
         for (int side = -1; side <= 1; side += 2)
         {
-            for (int k = 0; k < 5; k++)
+            for (int k = 0; k < 2; k++)
             {
                 float offset = d1 + k * laneW;
                 bool inside = side < 0 ? MinC(z0, z1) - offset >= 1.5f : MaxC(z0, z1) + offset <= _w - 1.5f;
@@ -461,7 +468,7 @@ public class StreetPatterns
         ObstacleCatalog.Entry e = _catalog.Pick(Role.Small);
         if (e == null) return false;
 
-        float spacing = Random.Range(6.5f, 9f);
+        float spacing = Random.Range(9f, 13f); //清水 6.5〜9 → 9〜13（細い物を減らす）
         float scale = Random.Range(e.ScaleRange.x, e.ScaleRange.y);
         float yaw = side < 0 ? 180f : 0f; //信号の腕などが道の方を向くように
         float skip = nextToCorridor ? 0.3f : 0.15f; //ところどころ切る（車線を変えられるように）
@@ -605,7 +612,7 @@ public class StreetPatterns
             {
                 int side = s;
                 float edge = side < 0 ? r.xMin - 0.3f : r.xMax + 0.3f;
-                if (Random.value < 0.3f)
+                if (Random.value < 0.1f) //清水 細い物の柵は減らした（0.3 → 0.1）
                 {
                     BuildFence(side, edge, zc);
                     continue;
@@ -709,14 +716,14 @@ public class StreetPatterns
 
     // ===============================
     // 清水 まとまり
-    // 建物・車・看板を1つ置いて、そのまわりに木・電柱・看板・車を1〜3個よせる
+    // 建物・車を1つ置いて、そのまわりに車・看板・木などを1〜3個よせる
     // まとまりを道のまわりにばらばらに置き、道からのはなれ方もまとまりごとに変える
     // （道のふちに物がそろわないので、どこが通り道か遠くからは分かりにくい）
     // ===============================
 
     private bool BuildClusters(float z0, float z1)
     {
-        //まとまりの数（「地面1枚に置く数」から決める。1つのまとまりは3〜5個）。数を減らすときは 1.7 を大きくする
+        //まとまりの数（「地面1枚に置く数」から決める。1つのまとまりは2〜4個）。数を減らすときは 1.7 を大きくする
         int target = Mathf.Max(2, Mathf.RoundToInt(_catalog.GetCount(_s.Difficulty) * (z1 - z0) / _l / 1.7f));
         int made = 0;
         for (int t = 0; t < target * 3 && made < target; t++)
@@ -738,20 +745,21 @@ public class StreetPatterns
 
     private bool PlaceCluster(float cx, float cz, float z0, float z1)
     {
-        //まん中の物：建物・乗り物・看板から選ぶ
+        //まん中の物：おもに建物・乗り物（大きい物を中心にする）
         float r = Random.value;
-        Role role = r < 0.4f ? Role.Building : (r < 0.75f ? Role.Vehicle : Role.Prop);
+        Role role = r < 0.55f ? Role.Building : (r < 0.9f ? Role.Vehicle : Role.Prop);
         bool placed = TryPlaceAt(role, cx, cz, z0, z1, out Rect core);
         float radius = placed ? Mathf.Max(core.width, core.height) * 0.5f : 0f;
 
-        //まわりに小さい物をよせる（2〜4個）
-        int extra = Random.Range(2, 5);
-        for (int k = 0; k < extra * 2 && extra > 0; k++)
+        //まわりに物をよせる（1〜3個。清水 細い物ばかりにならないように、車・看板を多めにする）
+        int extra = Random.Range(1, 4);
+        for (int k = 0; k < extra * 3 && extra > 0; k++)
         {
             float angle = Random.Range(0f, Mathf.PI * 2f);
-            float dist = radius + Random.Range(0.8f, 3f); //まん中の物からのすき間（小さいほど密集する）
-            Role small = Random.value < 0.6f ? Role.Small : (Random.value < 0.5f ? Role.Prop : Role.Vehicle);
-            if (!TryPlaceAt(small, cx + Mathf.Cos(angle) * dist, cz + Mathf.Sin(angle) * dist, z0, z1, out _)) continue;
+            float dist = radius + Random.Range(1.5f, 4f); //まん中の物からのきょり（小さいほど密集する）
+            float v = Random.value;
+            Role near = v < 0.5f ? Role.Vehicle : (v < 0.8f ? Role.Prop : Role.Small);
+            if (!TryPlaceAt(near, cx + Mathf.Cos(angle) * dist, cz + Mathf.Sin(angle) * dist, z0, z1, out _)) continue;
             placed = true;
             extra--;
         }
@@ -797,6 +805,86 @@ public class StreetPatterns
         }
         Commit(obj, e, px, pz, r);
         return true;
+    }
+
+    // ===============================
+    // 清水 通せんぼ
+    // 建物・電車・トラックを横にすき間なくならべて、道を横切る壁を2〜3本作る
+    // あいているのは必ず通れる道（とたまにもう1か所）だけ。壁ごとに抜け道の場所がずれるので、大きく曲がって抜ける
+    // ===============================
+
+    private bool BuildBarrier(float z0, float z1)
+    {
+        bool placed = false;
+        float z = z0 + Random.Range(0f, 3f);
+        for (int guard = 0; guard < 4 && z < z1 - 5f; guard++)
+        {
+            float depth = Mathf.Max(FillRow(-1, z, z1, ref placed), FillRow(1, z, z1, ref placed));
+            //次の壁までは、曲がるための長さをあける
+            z += depth > 0f ? depth + Random.Range(14f, 22f) : 5f;
+        }
+        return placed;
+    }
+
+    /// <summary>
+    /// 必ず通れる道のふちから壁（地面のはし）まで、大きい物を横にならべる。ときどき1か所だけ抜け道をあける
+    /// 返すのはいちばん奥行きのある物の奥行き（1つも置けなければ 0）
+    /// </summary>
+    private float FillRow(int side, float z, float zLimit, ref bool placed)
+    {
+        float cursor = 0f;  //次の物を置くはし
+        bool first = true;
+        bool gap = Random.value < 0.35f;
+        float depth = 0f;
+        int fails = 0;
+
+        for (int guard = 0; guard < 12 && fails < 3; guard++)
+        {
+            Role role = Random.value < 0.55f ? Role.Building : Role.Vehicle;
+            if (!TryMake(role, false, out GameObject obj, out Rect fp, out ObstacleCatalog.Entry e)) break;
+
+            //長い方を横に向ける（電車やトラックで道をふさぐ）
+            if (fp.height > fp.width * 1.15f)
+            {
+                SetYaw(obj, e, Random.value < 0.5f ? 90f : 270f);
+                fp = Footprint(obj);
+            }
+
+            if (first) cursor = side < 0 ? MinC(z, z + fp.height) - _half : MaxC(z, z + fp.height) + _half;
+            float room = side < 0 ? cursor : _w - cursor;
+            if (room < 2.5f)
+            {
+                GenerateObstacle.Discard(obj);
+                break;
+            }
+
+            //ときどき1か所だけ抜け道をあける（道のすぐ横はあけない）
+            if (gap && !first && room > 14f)
+            {
+                cursor += side * Random.Range(6f, 8f);
+                gap = false;
+            }
+
+            float space = Random.Range(0.1f, 0.6f);
+            float px = side < 0 ? cursor - space - fp.xMax : cursor + space - fp.xMin;
+            float pz = z - fp.yMin;
+            Rect r = Move(fp, px, pz);
+
+            //奥に出すぎる・壁の外にはみ出しすぎる・ほかの物とかさなるなら、別の物でやり直す
+            float over = side < 0 ? -r.xMin : r.xMax - _w;
+            if (r.yMax > zLimit + 2f || over > r.width * 0.45f || !Fits(r, true))
+            {
+                GenerateObstacle.Discard(obj);
+                fails++;
+                continue;
+            }
+            Commit(obj, e, px, pz, r);
+            placed = true;
+            first = false;
+            depth = Mathf.Max(depth, r.height);
+            cursor = side < 0 ? r.xMin : r.xMax;
+        }
+        return depth;
     }
 
     // ===============================

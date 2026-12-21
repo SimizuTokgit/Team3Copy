@@ -65,7 +65,7 @@ MonoBehaviour:
     PatternOnly: 0
   - Name: Tree3m
     Prefab: {fileID: 8892343456633581616, guid: 805dc2663c20f734e93e8c8086000316, type: 3}
-    Weight: 12
+    Weight: 4
     DamageRate: -1
     ScaleRange: {x: 0.9, y: 1.3}
     YawStep: 360
@@ -75,7 +75,7 @@ MonoBehaviour:
     PatternOnly: 0
   - Name: Telephonepole
     Prefab: {fileID: 8750926727478872677, guid: fd46e7064a5aa114e8573ce289dd607e, type: 3}
-    Weight: 8
+    Weight: 3
     DamageRate: -1
     ScaleRange: {x: 1, y: 1}
     YawStep: 90
@@ -85,7 +85,7 @@ MonoBehaviour:
     PatternOnly: 0
   - Name: Roadsign
     Prefab: {fileID: 7229113114681394518, guid: 5a3de22dc5b4b274280cd3b81d36fc76, type: 3}
-    Weight: 6
+    Weight: 2
     DamageRate: -1
     ScaleRange: {x: 1, y: 1}
     YawStep: 90
@@ -95,7 +95,7 @@ MonoBehaviour:
     PatternOnly: 0
   - Name: Singon
     Prefab: {fileID: 8704232302061981018, guid: 5fba0fee66bdaf14c9c811f33bf74f3a, type: 3}
-    Weight: 5
+    Weight: 2
     DamageRate: -1
     ScaleRange: {x: 1, y: 1}
     YawStep: 90
